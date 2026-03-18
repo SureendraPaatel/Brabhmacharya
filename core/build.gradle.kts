@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.core"
+    namespace = "com.brabhmacharya.core"
     compileSdk = 36
 
     defaultConfig {
@@ -33,6 +33,11 @@ android {
 }
 
 dependencies {
+
+    // Coroutines
+    api(libs.kotlinx.coroutines.core)
+    api(libs.kotlinx.coroutines.android)
+
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)

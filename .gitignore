@@ -14,4 +14,7 @@
 .cxx
 local.properties
 /.idea
+# Kotlin compiler cache and sessions
+.kotlinc/
+.kotlin/
 

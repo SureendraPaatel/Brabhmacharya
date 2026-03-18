@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.security"
+    namespace = "com.brabhmacharya.core.security"
     compileSdk = 36
 
     defaultConfig {
@@ -34,10 +34,26 @@ android {
 
 dependencies {
 
+    // Core Common
+    implementation(project(":core:common"))
+
+    // Security
+    api(libs.androidx.security.crypto)
+    api(libs.androidx.biometric)
+
+    // Coroutines
+    implementation(libs.kotlinx.coroutines.core)
+    implementation(libs.kotlinx.coroutines.android)
+
+    implementation("com.google.dagger:hilt-android:2.48")
+
+    // Testing
+    testImplementation(libs.junit)
+    testImplementation(libs.mockk)
+
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.material)
-    testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
 }

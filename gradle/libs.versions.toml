@@ -55,6 +55,9 @@ mockk = "1.14.6"
 turbine = "1.2.1"
 truth = "1.4.5"
 archCore = "2.2.0"
+firebaseComponents = "19.0.0"
+activity = "1.11.0"
+constraintlayout = "2.2.1"
 
 [libraries]
 # AndroidX Core
@@ -142,6 +145,9 @@ androidx-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit
 androidx-material3 = { group = "androidx.compose.material3", name = "material3" }
 androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
 material = { group = "com.google.android.material", name = "material", version.ref = "material" }
+firebase-components = { group = "com.google.firebase", name = "firebase-components", version.ref = "firebaseComponents" }
+androidx-activity = { group = "androidx.activity", name = "activity", version.ref = "activity" }
+androidx-constraintlayout = { group = "androidx.constraintlayout", name = "constraintlayout", version.ref = "constraintlayout" }
 
 
 

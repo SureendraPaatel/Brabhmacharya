@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.common"
+    namespace = "com.brabhmacharya.core.common"
     compileSdk = 36
 
     defaultConfig {
@@ -34,10 +34,15 @@ android {
 
 dependencies {
 
+    api(libs.kotlinx.coroutines.android)
+    api(libs.kotlinx.coroutines.core)
+
+    implementation(libs.kotlinx.coroutines.test)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.material)
     testImplementation(libs.junit)
+    testImplementation(libs.truth)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
 }
