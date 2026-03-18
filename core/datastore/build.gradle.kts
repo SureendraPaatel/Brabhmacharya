@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.datastore"
+    namespace = "com.brabhmacharya.core.datastore"
     compileSdk = 36
 
     defaultConfig {
@@ -34,10 +34,27 @@ android {
 
 dependencies {
 
+    // Core Common
+    implementation(project(":core:common"))
+
+    // DataStore
+    api(libs.androidx.datastore.preferences)
+
+    // Coroutines
+    implementation(libs.kotlinx.coroutines.core)
+    implementation(libs.kotlinx.coroutines.android)
+
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.7.3")
+
+    implementation("com.google.dagger:hilt-android:2.48")
+
+    // Testing
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.material)
-    testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
 }

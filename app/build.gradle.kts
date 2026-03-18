@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.hilt)
     alias(libs.plugins.ksp)
+
     kotlin("kapt")
 }
 
@@ -93,6 +94,12 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.hilt.work)
+    implementation(libs.firebase.components)
+    implementation(libs.androidx.appcompat)
+    implementation(libs.material)
+    implementation(libs.androidx.activity)
+    implementation(libs.androidx.constraintlayout)
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
@@ -116,6 +123,42 @@ dependencies {
 
     // Timber
     implementation(libs.timber)
+
+    // Compose
+    api(platform(libs.androidx.compose.bom))
+    api(libs.androidx.compose.ui)
+    api(libs.androidx.compose.ui.graphics)
+    api(libs.androidx.compose.ui.tooling.preview)
+    api(libs.androidx.compose.material3)
+    api(libs.androidx.compose.material.icons.extended)
+    debugApi(libs.androidx.compose.ui.tooling)
+
+    // Navigation
+    implementation(libs.androidx.navigation.compose)
+
+    // Hilt Core (main DI)
+    implementation("com.google.dagger:hilt-android:2.52")
+    kapt("com.google.dagger:hilt-compiler:2.52")
+
+    // Hilt + Compose integration
+    implementation("androidx.hilt:hilt-navigation-compose:1.2.0")
+
+    // WorkManager + Hilt integration (NEW)
+    implementation("androidx.work:work-runtime-ktx:2.9.0")
+    implementation("androidx.hilt:hilt-work:1.3.0")
+    kapt("androidx.hilt:hilt-compiler:1.3.0")
+
+    // Splash Screen
+    implementation(libs.androidx.core.splashscreen)
+
+    // Timber for logging
+    implementation(libs.timber)
+
+    // Lottie for animations
+    api(libs.lottie.compose)
+
+    // Coil for images
+    api(libs.coil.compose)
 
     // Testing
     testImplementation(libs.junit)

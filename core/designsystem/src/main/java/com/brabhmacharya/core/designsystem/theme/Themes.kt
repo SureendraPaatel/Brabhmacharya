@@ -1,0 +1,128 @@
+package com.brabhmacharya.core.designsystem.theme
+
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+
+@Composable
+fun BrahmacharyaTheme(
+    darkTheme: Boolean = isSystemInDarkTheme(),
+    content: @Composable () -> Unit
+) {
+    // Select color scheme based on theme
+    val colorScheme = if (darkTheme) {
+        DarkColorScheme
+    } else {
+        LightColorScheme
+    }
+
+    // Custom colors
+    val customColors = if (darkTheme) {
+        CustomColors(
+            success = DarkColors.Success,
+            warning = DarkColors.Warning,
+            info = DarkColors.Info,
+        )
+    } else {
+        CustomColors(
+            success = LightColors.Success,
+            warning = LightColors.Warning,
+            info = LightColors.Info,
+        )
+    }
+
+    // Provide all theme values
+    CompositionLocalProvider(
+        LocalCustomColors provides customColors,
+        LocalSpacing provides Spacing(),
+        LocalShapes provides Shapes(),
+    ) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = androidx.compose.material3.Typography(
+                displayLarge = AppTypography.displayLarge,
+                displayMedium = AppTypography.displayMedium,
+                displaySmall = AppTypography.displaySmall,
+                headlineLarge = AppTypography.headlineLarge,
+                headlineMedium = AppTypography.headlineMedium,
+                headlineSmall = AppTypography.headlineSmall,
+                titleLarge = AppTypography.titleLarge,
+                titleMedium = AppTypography.titleMedium,
+                titleSmall = AppTypography.titleSmall,
+                bodyLarge = AppTypography.bodyLarge,
+                bodyMedium = AppTypography.bodyMedium,
+                bodySmall = AppTypography.bodySmall,
+                labelLarge = AppTypography.labelLarge,
+                labelMedium = AppTypography.labelMedium,
+                labelSmall = AppTypography.labelSmall,
+            ),
+            content = content
+        )
+    }
+}
+
+// ============================================================================
+//  THEME ACCESSORS - Use these in your composables
+// ============================================================================
+
+object BrahmaCharyaTheme {
+    val colors: CustomColors
+        @Composable
+        get() = LocalCustomColors.current
+
+    val spacing: Spacing
+        @Composable
+        get() = LocalSpacing.current
+
+    val shapes: Shapes
+        @Composable
+        get() = LocalShapes.current
+}
+
+// ============================================================================
+// USAGE EXAMPLES
+// ============================================================================
+
+/*
+// In your composables, use like this:
+
+@Composable
+fun MyScreen() {
+    // Access Material colors
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val backgroundColor = MaterialTheme.colorScheme.background
+
+    // Access custom colors
+    val successColor = BrahmaCharyaTheme.colors.success
+    val warningColor = BrahmaCharyaTheme.colors.warning
+
+    // Access spacing
+    val smallPadding = BrahmaCharyaTheme.spacing.small
+    val mediumPadding = BrahmaCharyaTheme.spacing.medium
+
+    // Access shapes
+    val cardShape = BrahmaCharyaTheme.shapes.medium
+    val buttonShape = BrahmaCharyaTheme.shapes.large
+
+    // Access typography
+    val titleStyle = MaterialTheme.typography.titleLarge
+    val bodyStyle = MaterialTheme.typography.bodyMedium
+
+    Column(
+        modifier = Modifier
+            .padding(BrahmaCharyaTheme.spacing.medium)
+            .background(
+                color = MaterialTheme.colorScheme.surface,
+                shape = BrahmaCharyaTheme.shapes.large
+            )
+    ) {
+        Text(
+            text = "Hello",
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+    }
+}
+
+ */

@@ -1,3 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Brabhmacharya</string>
+    <!-- App Name -->
+    <string name="app_name">Brahmacharya</string>
+
+    <!-- General -->
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="delete">Delete</string>
+    <string name="edit">Edit</string>
+    <string name="close">Close</string>
+    <string name="retry">Retry</string>
+
+    <!-- Navigation -->
+    <string name="dashboard">Dashboard</string>
+    <string name="tracker">Tracker</string>
+    <string name="journal">Journal</string>
+    <string name="goals">Goals</string>
+    <string name="analytics">Analytics</string>
+    <string name="resources">Resources</string>
+    <string name="settings">Settings</string>
+
+    <!-- Common Actions -->
+    <string name="check_in">Check In</string>
+    <string name="add_entry">Add Entry</string>
+    <string name="view_details">View Details</string>
+    <string name="share">Share</string>
+
+    <!-- Notifications -->
+    <string name="notification_daily_reminder_title">Daily Check-in</string>
+    <string name="notification_daily_reminder_body">Time for your daily practice reflection</string>
+    <string name="notification_milestone_title">Milestone Achieved! 🎉</string>
+    <string name="notification_milestone_body">You\'ve reached %1$d days!</string>
+
+    <!-- Errors -->
+    <string name="error_generic">Something went wrong. Please try again.</string>
+    <string name="error_network">No internet connection</string>
+    <string name="error_permission">Permission required</string>
+
+    <!-- Empty States -->
+    <string name="empty_streak">No streak yet. Start your journey today!</string>
+    <string name="empty_journal">No journal entries yet</string>
+    <string name="empty_goals">No goals set yet</string>
+
+    <!-- Accessibility -->
+    <string name="content_description_back">Navigate back</string>
+    <string name="content_description_menu">Menu</string>
+    <string name="content_description_settings">Settings</string>
 </resources>

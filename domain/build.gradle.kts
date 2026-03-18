@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.domain"
+    namespace = "com.brabhmacharya.domain"
     compileSdk = 36
 
     defaultConfig {
@@ -37,7 +37,23 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.material)
-    testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
+
+    // Core Common
+    implementation(project(":core:common"))
+
+    // Coroutines
+    implementation(libs.kotlinx.coroutines.core)
+
+    // Paging
+    implementation(libs.androidx.paging.runtime.ktx)
+
+    implementation("com.google.dagger:hilt-android:2.48")
+
+    // Testing
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.mockk)
+    testImplementation(libs.truth)
 }
