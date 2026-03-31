@@ -1,7 +1,8 @@
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)
-    alias(libs.plugins.ksp)
+    kotlin("kapt")
+
 }
 
 android {
@@ -13,12 +14,6 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         consumerProguardFiles("consumer-rules.pro")
-
-        // Room schema export directory
-        //noinspection WrongGradleMethod
-        ksp {
-            arg("room.schemaLocation", "$projectDir/schemas")
-        }
     }
 
     buildTypes {
@@ -48,7 +43,6 @@ dependencies {
     // Room
     api(libs.androidx.room.runtime)
     api(libs.androidx.room.ktx)
-    ksp(libs.androidx.room.compiler)
     api(libs.androidx.room.paging)
 
     // SQLCipher for encryption
@@ -57,6 +51,10 @@ dependencies {
     // Coroutines
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.coroutines.android)
+
+    implementation(libs.hilt.android)
+    implementation(libs.hilt.navigation.compose)
+    kapt(libs.hilt.compiler)
 
     // Testing
     testImplementation(libs.junit)
