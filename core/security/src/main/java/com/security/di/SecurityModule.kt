@@ -1,9 +1,6 @@
 package com.security.di
+
 import android.content.Context
-import com.brahmacharya.core.security.applock.AppLockManager
-import com.brahmacharya.core.security.biometric.BiometricAuthManager
-import com.brahmacharya.core.security.encryption.EncryptedPreferencesManager
-import com.brahmacharya.core.security.screen.ScreenSecurityManager
 import com.security.applock.AppLockManager
 import com.security.biometric.BiometricAuthManager
 import com.security.encryption.EncryptedPreferencesManager

@@ -23,9 +23,9 @@ dependencyResolutionManagement {
 
 rootProject.name = "Brabhmacharya"
 include(":app")
+include(":presentation")
 include(":data")  // Data Layer
 include(":domain")  // Domain Layer
-include(":presentation")  // UI Layer
 include(":di")    // Dependency Injection
 include(":core")   // Core Layer
 include(":core:common")

@@ -1,6 +1,5 @@
 package com.database.di
 import android.content.Context
-import com.brahmacharya.core.database.dao.*
 import com.database.dao.GoalDao
 import com.database.dao.JournalDao
 import com.database.dao.MilestoneDao
