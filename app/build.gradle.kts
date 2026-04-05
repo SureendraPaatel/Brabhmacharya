@@ -72,6 +72,7 @@ dependencies {
     implementation(project(":core:common"))
     implementation(project(":core:database"))
     implementation(project(":core:datastore"))
+    implementation(project(":core:designsystem"))
     implementation(project(":core:security"))
     implementation(project(":data"))
     implementation(project(":core"))
