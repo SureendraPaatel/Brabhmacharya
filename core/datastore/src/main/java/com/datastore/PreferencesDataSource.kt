@@ -8,6 +8,7 @@ import com.datastore.model.ThemeMode
 import com.datastore.model.UserPreferences
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.io.IOException
 
@@ -236,12 +237,4 @@ class PreferencesDataSource(private val context: Context) {
     }
 }
 
-// Add this extension function
-private suspend fun <T> Flow<T>.first(): T {
-    var result: T? = null
-    collect {
-        result = it
-        return@collect
-    }
-    return result ?: throw NoSuchElementException("Flow was empty")
-}
+

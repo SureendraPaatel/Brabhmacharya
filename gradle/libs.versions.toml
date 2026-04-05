@@ -117,6 +117,8 @@ hilt-compiler = { group = "com.google.dagger", name = "hilt-compiler", version.r
 hilt-navigation-compose = { group = "androidx.hilt", name = "hilt-navigation-compose", version.ref = "hiltNavigationCompose" }
 # hilt-work uses its own version ref — do not merge with hiltNavigationCompose
 hilt-work = { group = "androidx.hilt", name = "hilt-work", version.ref = "hiltWork" }
+# Required for @HiltWorker code generation (separate from com.google.dagger:hilt-compiler)
+androidx-hilt-compiler = { group = "androidx.hilt", name = "hilt-compiler", version.ref = "hiltWork" }
 hilt-android-testing = { group = "com.google.dagger", name = "hilt-android-testing", version.ref = "hilt" }
 
 # -------------------------

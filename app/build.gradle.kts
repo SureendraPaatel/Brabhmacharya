@@ -117,6 +117,9 @@ dependencies {
 
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.hilt.work)
+    // androidx.hilt:hilt-compiler is REQUIRED alongside com.google.dagger:hilt-compiler
+    // to generate the HiltWorkerFactory entries for @HiltWorker-annotated workers.
+    ksp(libs.androidx.hilt.compiler)
 
     // Timber
     implementation(libs.timber)

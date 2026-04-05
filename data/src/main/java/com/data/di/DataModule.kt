@@ -2,10 +2,12 @@ package com.data.di
 
 import com.data.repository.GoalRepositoryImpl
 import com.data.repository.JournalRepositoryImpl
+import com.data.repository.MilestoneRepositoryImpl
 import com.data.repository.ResourceRepositoryImpl
 import com.data.repository.StreakRepositoryImpl
 import com.domain.repository.GoalRepository
 import com.domain.repository.JournalRepository
+import com.domain.repository.MilestoneRepository
 import com.domain.repository.ResourceRepository
 import com.domain.repository.StreakRepository
 import dagger.Binds
@@ -41,5 +43,11 @@ abstract class DataModule {
     abstract fun bindResourceRepository(
         impl: ResourceRepositoryImpl
     ): ResourceRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindMilestoneRepository(
+        impl: MilestoneRepositoryImpl
+    ): MilestoneRepository
 }
 
