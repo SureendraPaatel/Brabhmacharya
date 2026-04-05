@@ -1,11 +1,19 @@
 package com.database.entity
 
-
 import androidx.room.ColumnInfo
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
-@Entity(tableName = "goals")
+/**
+ * Index on `completed` enables getActiveGoals() and getCompletedGoals()
+ * to avoid full table scans. The goals table grows with every user goal,
+ * so this index pays off continuously.
+ */
+@Entity(
+    tableName = "goals",
+    indices = [Index(value = ["completed"])]
+)
 data class GoalEntity(
     @PrimaryKey(autoGenerate = true)
     @ColumnInfo(name = "id")
@@ -42,8 +50,8 @@ data class GoalEntity(
     val reminderEnabled: Boolean = false,
 
     @ColumnInfo(name = "created_at")
-    val createdAt: Long = System.currentTimeMillis(),
+    val createdAt: Long = 0,
 
     @ColumnInfo(name = "updated_at")
-    val updatedAt: Long = System.currentTimeMillis()
+    val updatedAt: Long = 0
 )

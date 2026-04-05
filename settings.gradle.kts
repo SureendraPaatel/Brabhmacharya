@@ -16,7 +16,7 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        maven { url = uri("https://jitpack.io") } // For charts library
+        maven { url = uri("https://jitpack.io") }
 
     }
 }
@@ -24,13 +24,11 @@ dependencyResolutionManagement {
 rootProject.name = "Brabhmacharya"
 include(":app")
 include(":presentation")
-include(":data")  // Data Layer
-include(":domain")  // Domain Layer
-include(":di")    // Dependency Injection
-include(":core")   // Core Layer
+include(":data")
+include(":domain")
+include(":core")
 include(":core:common")
 include(":core:database")
 include(":core:datastore")
 include(":core:security")
-include(":core:database")
 include(":core:designsystem")

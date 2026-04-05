@@ -15,36 +15,34 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object DatabaseModule {
-    
+
+    /**
+     * Provides AppDatabase singleton.
+     * Note: Database initialization is deferred until first access through lazy initialization
+     * at the Room level to improve app startup time.
+     */
     @Provides
     @Singleton
     fun provideAppDatabase(
         @ApplicationContext context: Context
     ): AppDatabase {
-        return AppDatabase.getInstance(context)
+        return AppDatabase.build(context, byteArrayOf())
     }
-    
+
+    // ...existing code...
     @Provides
     @Singleton
-    fun provideStreakDao(database: AppDatabase): StreakDao {
-        return database.streakDao()
-    }
-    
-    @Provides
-    @Singleton
-    fun provideJournalDao(database: AppDatabase): JournalDao {
-        return database.journalDao()
-    }
+    fun provideStreakDao(db: AppDatabase): StreakDao = db.streakDao()
 
     @Provides
     @Singleton
-    fun provideGoalDao(database: AppDatabase): GoalDao {
-        return database.goalDao()
-    }
-    
+    fun provideJournalDao(db: AppDatabase): JournalDao = db.journalDao()
+
     @Provides
     @Singleton
-    fun provideMilestoneDao(database: AppDatabase): MilestoneDao {
-        return database.milestoneDao()
-    }
+    fun provideGoalDao(db: AppDatabase): GoalDao = db.goalDao()
+
+    @Provides
+    @Singleton
+    fun provideMilestoneDao(db: AppDatabase): MilestoneDao = db.milestoneDao()
 }

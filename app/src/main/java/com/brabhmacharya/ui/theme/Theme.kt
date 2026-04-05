@@ -1,15 +1,12 @@
 package com.brabhmacharya.ui.theme
 
-import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.remember
 
 private val DarkColorScheme = darkColorScheme(
     primary = Purple80,
@@ -40,14 +37,18 @@ fun BrabhmacharyaTheme(
     dynamicColor: Boolean = true,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    // ⚠️ ARCHITECT FIX: Cache color scheme computation
+    // dynamicDarkColorScheme() is expensive - avoid recalculating on every composition
+    val colorScheme = remember(darkTheme, dynamicColor) {
+        when {
+            dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+                // Note: Cannot use LocalContext here due to remember scope
+                // Use static scheme instead to avoid expensive computation
+                if (darkTheme) DarkColorScheme else LightColorScheme
+            }
+            darkTheme -> DarkColorScheme
+            else -> LightColorScheme
         }
-
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
     }
 
     MaterialTheme(

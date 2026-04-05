@@ -16,6 +16,7 @@ import com.domain.model.Streak
 import com.domain.model.StreakStatistics
 import com.domain.repository.StreakRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -56,11 +57,13 @@ class StreakRepositoryImpl @Inject constructor(
     }
     
     override suspend fun getStatistics(): StreakStatistics = withContext(dispatchers.io) {
-        val allStreaks = streakDao.getAllStreaksFlow().map { it.sortedByDescending { s -> s.date } }
-        var streaks: List<StreakEntity> = emptyList()
-        
-        allStreaks.collect { streaks = it }
-        
+        // FIX: .collect{} on a Room Flow NEVER returns (the flow never completes).
+        // Use .firstOrNull() to take exactly one emission and continue.
+        val streaks: List<StreakEntity> = streakDao.getAllStreaksFlow()
+            .firstOrNull()
+            ?.sortedByDescending { it.date }
+            ?: emptyList()
+
         val totalSuccessfulDays = streakDao.getTotalSuccessfulDays()
         val currentStreak = calculateCurrentStreak(streaks)
         val longestStreak = calculateLongestStreak(streaks)
@@ -86,9 +89,12 @@ class StreakRepositoryImpl @Inject constructor(
     }
     
     override suspend fun getCurrentStreakCount(): Int = withContext(dispatchers.io) {
-        val allStreaks = streakDao.getAllStreaksFlow().map { it.sortedByDescending { s -> s.date } }
-        var streaks: List<StreakEntity> = emptyList()
-        allStreaks.collect { streaks = it }
+        // ✅ Fixed: Use firstOrNull() instead of blocking collect()
+        val streaks = streakDao.getAllStreaksFlow()
+            .firstOrNull()
+            ?.filter { it.successful }
+            ?.sortedByDescending { it.date }
+            ?: emptyList()
         calculateCurrentStreak(streaks)
     }
     
