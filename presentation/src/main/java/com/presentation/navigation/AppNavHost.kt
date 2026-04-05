@@ -1,7 +1,5 @@
 package com.presentation.navigation
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -94,7 +92,8 @@ fun AppNavHost(
                     onNavigateToTracker = { navController.navigate(Screen.Tracker.route) },
                     onNavigateToJournal = { navController.navigate(Screen.JournalList.route) },
                     onNavigateToGoals = { navController.navigate(Screen.Goals.route) },
-                    onNavigateToResources = { navController.navigate(Screen.Resources.route) }
+                    onNavigateToResources = { navController.navigate(Screen.Resources.route) },
+                    onNavigateToSettings = { navController.navigate(Screen.Settings.route) }
                 )
             }
             composable(Screen.Tracker.route) {
