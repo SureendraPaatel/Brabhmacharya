@@ -59,7 +59,7 @@ class StreakWidgetProvider : AppWidgetProvider() {
             setTextViewText(R.id.widget_streak_count, currentStreak.toString())
             setTextViewText(
                 R.id.widget_streak_label,
-                if (currentStreak == 1) "day streak" else "day streak"
+                if (currentStreak == 1) "day streak" else "days streak"
             )
             setOnClickPendingIntent(R.id.widget_streak_count, pendingIntent)
         }

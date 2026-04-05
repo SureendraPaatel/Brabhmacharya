@@ -34,7 +34,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.domain.model.Milestone
-import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
 
@@ -143,7 +142,7 @@ private fun ConfettiOverlay() {
                 speed = 0.3f + Random.nextFloat() * 0.5f,
                 radius = 4f + Random.nextFloat() * 8f,
                 color = confettiColors[Random.nextInt(confettiColors.size)],
-                angle = Random.nextFloat() * 360f
+                angleRad = Math.toRadians(Random.nextFloat() * 360.0).toFloat()
             )
         }
     }
@@ -151,7 +150,7 @@ private fun ConfettiOverlay() {
     Canvas(modifier = Modifier.fillMaxSize()) {
         particles.forEach { particle ->
             val progress = ((animProgress * particle.speed + particle.startY + 1f) % 1f)
-            val x = particle.x * size.width + sin(Math.toRadians(particle.angle.toDouble() + progress * 720)).toFloat() * 20f
+            val x = particle.x * size.width + sin((particle.angleRad + progress * 4 * Math.PI).toFloat()) * 20f
             val y = progress * size.height
             drawCircle(
                 color = particle.color,
@@ -168,5 +167,5 @@ private data class ConfettiParticle(
     val speed: Float,
     val radius: Float,
     val color: Color,
-    val angle: Float
+    val angleRad: Float  // pre-computed radians
 )

@@ -6,9 +6,9 @@ import com.common.Result
 import com.common.UiState
 import com.domain.model.Milestone
 import com.domain.model.Mood
+import com.domain.model.Streak
 import com.domain.model.StreakStatistics
 import com.domain.repository.MilestoneRepository
-import com.domain.repository.StreakRepository
 import com.domain.usecase.streak.GetStreakStatisticsUseCase
 import com.domain.usecase.streak.GetStreaksUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -87,7 +87,7 @@ class AnalyticsViewModel @Inject constructor(
         }
     }
 
-    private fun buildStreakChart(streaks: List<com.domain.model.Streak>) {
+    private fun buildStreakChart(streaks: List<Streak>) {
         val last30 = streaks.takeLast(30)
         _streakChartData.value = last30.mapIndexed { index, streak ->
             StreakChartPoint(
