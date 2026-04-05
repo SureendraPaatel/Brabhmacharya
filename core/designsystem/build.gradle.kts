@@ -24,20 +24,22 @@ android {
             )
         }
     }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+
     kotlinOptions {
         jvmTarget = "11"
     }
+
     buildFeatures {
         compose = true
     }
 
-    composeOptions {
-        kotlinCompilerExtensionVersion = "1.5.15"
-    }
+    // composeOptions block removed — kotlinCompilerExtensionVersion is managed
+    // automatically by the Kotlin Compose plugin (libs.plugins.kotlin.compose).
 }
 
 dependencies {
@@ -45,25 +47,21 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.material)
-    testImplementation(libs.junit)
-    androidTestImplementation(libs.androidx.junit)
-    androidTestImplementation(libs.androidx.espresso.core)
 
-    // Compose
+    // Compose — api() is correct here because :designsystem is a shared UI module.
+    // Consumers of this module should receive Compose transitively without re-declaring it.
     api(platform(libs.androidx.compose.bom))
     api(libs.androidx.compose.ui)
     api(libs.androidx.compose.ui.graphics)
     api(libs.androidx.compose.ui.tooling.preview)
     api(libs.androidx.compose.material3)
     api(libs.androidx.compose.material.icons.extended)
-    debugApi(libs.androidx.compose.ui.tooling)
-
-    // Lottie for animations
     api(libs.lottie.compose)
-
-    // Coil for images
     api(libs.coil.compose)
+    debugApi(libs.androidx.compose.ui.tooling)
 
     // Testing
     testImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.espresso.core)
 }

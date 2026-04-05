@@ -2,61 +2,64 @@ package com.brabhmacharya.core.designsystem.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+
+/**
+ * Hoisted top-level val — allocated once at class-load time, never re-allocated
+ * on recomposition. Creating Typography inline inside @Composable was causing
+ * 15 TextStyle allocations per frame during heavy recomposition.
+ */
+private val AppMaterialTypography = Typography(
+    displayLarge = AppTypography.displayLarge,
+    displayMedium = AppTypography.displayMedium,
+    displaySmall = AppTypography.displaySmall,
+    headlineLarge = AppTypography.headlineLarge,
+    headlineMedium = AppTypography.headlineMedium,
+    headlineSmall = AppTypography.headlineSmall,
+    titleLarge = AppTypography.titleLarge,
+    titleMedium = AppTypography.titleMedium,
+    titleSmall = AppTypography.titleSmall,
+    bodyLarge = AppTypography.bodyLarge,
+    bodyMedium = AppTypography.bodyMedium,
+    bodySmall = AppTypography.bodySmall,
+    labelLarge = AppTypography.labelLarge,
+    labelMedium = AppTypography.labelMedium,
+    labelSmall = AppTypography.labelSmall,
+)
+
+private val LightCustomColors = CustomColors(
+    success = LightColors.Success,
+    warning = LightColors.Warning,
+    info = LightColors.Info,
+)
+
+private val DarkCustomColors = CustomColors(
+    success = DarkColors.Success,
+    warning = DarkColors.Warning,
+    info = DarkColors.Info,
+)
+
+private val DefaultSpacing = Spacing()
+private val DefaultShapes = Shapes()
 
 @Composable
 fun BrahmacharyaTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
-    // Select color scheme based on theme
-    val colorScheme = if (darkTheme) {
-        DarkColorScheme
-    } else {
-        LightColorScheme
-    }
+    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
+    val customColors = if (darkTheme) DarkCustomColors else LightCustomColors
 
-    // Custom colors
-    val customColors = if (darkTheme) {
-        CustomColors(
-            success = DarkColors.Success,
-            warning = DarkColors.Warning,
-            info = DarkColors.Info,
-        )
-    } else {
-        CustomColors(
-            success = LightColors.Success,
-            warning = LightColors.Warning,
-            info = LightColors.Info,
-        )
-    }
-
-    // Provide all theme values
     CompositionLocalProvider(
         LocalCustomColors provides customColors,
-        LocalSpacing provides Spacing(),
-        LocalShapes provides Shapes(),
+        LocalSpacing provides DefaultSpacing,
+        LocalShapes provides DefaultShapes,
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = androidx.compose.material3.Typography(
-                displayLarge = AppTypography.displayLarge,
-                displayMedium = AppTypography.displayMedium,
-                displaySmall = AppTypography.displaySmall,
-                headlineLarge = AppTypography.headlineLarge,
-                headlineMedium = AppTypography.headlineMedium,
-                headlineSmall = AppTypography.headlineSmall,
-                titleLarge = AppTypography.titleLarge,
-                titleMedium = AppTypography.titleMedium,
-                titleSmall = AppTypography.titleSmall,
-                bodyLarge = AppTypography.bodyLarge,
-                bodyMedium = AppTypography.bodyMedium,
-                bodySmall = AppTypography.bodySmall,
-                labelLarge = AppTypography.labelLarge,
-                labelMedium = AppTypography.labelMedium,
-                labelSmall = AppTypography.labelSmall,
-            ),
+            typography = AppMaterialTypography,
             content = content
         )
     }

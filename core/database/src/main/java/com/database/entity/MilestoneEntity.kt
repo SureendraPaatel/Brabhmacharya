@@ -23,5 +23,5 @@ data class MilestoneEntity(
     val description: String? = null,
 
     @ColumnInfo(name = "created_at")
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = 0
 )
