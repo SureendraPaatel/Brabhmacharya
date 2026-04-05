@@ -1,5 +1,6 @@
 package com.presentation.screen.journal
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,14 +13,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -44,6 +48,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.common.UiState
 import com.common.toDateString
 import com.domain.model.Journal
+import com.domain.model.Mood
 import com.presentation.viewmodel.JournalViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -56,6 +61,9 @@ fun JournalListScreen(
     val journalsState by viewModel.journalsState.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     var isSearching by remember { mutableStateOf(false) }
+    var showFilters by remember { mutableStateOf(false) }
+    var selectedMoodFilter by remember { mutableStateOf<Mood?>(null) }
+    var showFavoritesOnly by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -70,12 +78,23 @@ fun JournalListScreen(
                             modifier = Modifier.weight(1f),
                             singleLine = true
                         )
-                        TextButton(onClick = { isSearching = false; viewModel.onSearchQueryChanged("") }) {
-                            Text("Cancel")
-                        }
+                        TextButton(onClick = {
+                            isSearching = false
+                            viewModel.onSearchQueryChanged("")
+                        }) { Text("Cancel") }
                     } else {
                         IconButton(onClick = { isSearching = true }) {
                             Icon(Icons.Default.Search, "Search")
+                        }
+                        IconButton(onClick = { showFilters = !showFilters }) {
+                            Icon(
+                                Icons.Default.FilterList,
+                                contentDescription = "Filters",
+                                tint = if (selectedMoodFilter != null || showFavoritesOnly)
+                                    MaterialTheme.colorScheme.primary
+                                else
+                                    MaterialTheme.colorScheme.onSurface
+                            )
                         }
                     }
                 }
@@ -87,56 +106,101 @@ fun JournalListScreen(
             }
         }
     ) { paddingValues ->
-        when (val state = journalsState) {
-            is UiState.Loading -> Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator()
-            }
-            is UiState.Success -> {
-                if (state.data.isEmpty()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(paddingValues),
-                        contentAlignment = Alignment.Center
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+        ) {
+            if (showFilters) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text("Filters", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("📝", style = MaterialTheme.typography.displayMedium)
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text("No journal entries yet", style = MaterialTheme.typography.titleMedium)
-                            Text("Tap + to add your first entry", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                } else {
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(paddingValues)
-                            .padding(horizontal = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        contentPadding = PaddingValues(vertical = 8.dp)
-                    ) {
-                        items(state.data, key = { it.id }) { journal ->
-                            JournalCard(
-                                journal = journal,
-                                onCardClick = { onNavigateToDetail(journal.id) },
-                                onFavoriteToggle = { viewModel.toggleFavorite(journal.id) }
+                        FilterChip(
+                            selected = showFavoritesOnly,
+                            onClick = { showFavoritesOnly = !showFavoritesOnly },
+                            label = { Text("❤️ Favorites") }
+                        )
+                        FilterChip(
+                            selected = selectedMoodFilter == null,
+                            onClick = { selectedMoodFilter = null },
+                            label = { Text("All Moods") }
+                        )
+                        Mood.values().forEach { mood ->
+                            FilterChip(
+                                selected = selectedMoodFilter == mood,
+                                onClick = {
+                                    selectedMoodFilter = if (selectedMoodFilter == mood) null else mood
+                                },
+                                label = { Text("${mood.emoji} ${mood.label}") }
                             )
                         }
                     }
                 }
             }
-            is UiState.Error -> Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("Error: ${state.message}")
+
+            when (val state = journalsState) {
+                is UiState.Loading -> Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
+                }
+                is UiState.Success -> {
+                    val filtered = state.data.let { journals ->
+                        var result = journals
+                        if (showFavoritesOnly) result = result.filter { it.isFavorite }
+                        if (selectedMoodFilter != null) result = result.filter { it.mood == selectedMoodFilter }
+                        result
+                    }
+
+                    if (filtered.isEmpty()) {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text("📝", style = MaterialTheme.typography.displayMedium)
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    if (state.data.isEmpty()) "No journal entries yet" else "No entries match your filters",
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                                Text(
+                                    if (state.data.isEmpty()) "Tap + to add your first entry" else "Try adjusting your filters",
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items(filtered, key = { it.id }) { journal ->
+                                JournalCard(
+                                    journal = journal,
+                                    onCardClick = { onNavigateToDetail(journal.id) },
+                                    onFavoriteToggle = { viewModel.toggleFavorite(journal.id) }
+                                )
+                            }
+                        }
+                    }
+                }
+                is UiState.Error -> Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("Error: ${state.message}")
+                }
+                else -> Unit
             }
-            else -> Unit
         }
     }
 }
@@ -183,7 +247,10 @@ private fun JournalCard(
             )
             if (journal.tags.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
                     journal.tags.take(3).forEach { tag ->
                         SuggestionChip(
                             onClick = {},

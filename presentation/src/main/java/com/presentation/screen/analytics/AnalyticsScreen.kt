@@ -1,13 +1,20 @@
 package com.presentation.screen.analytics
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -15,24 +22,50 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.common.UiState
 import com.presentation.viewmodel.AnalyticsViewModel
+import com.presentation.viewmodel.MoodDistribution
+import com.presentation.viewmodel.StreakChartPoint
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AnalyticsScreen(
+    onNavigateToMilestoneCelebration: (Int) -> Unit = {},
     viewModel: AnalyticsViewModel = hiltViewModel()
 ) {
     val statsState by viewModel.statsState.collectAsStateWithLifecycle()
     val milestonesState by viewModel.milestonesState.collectAsStateWithLifecycle()
+    val moodDistribution by viewModel.moodDistribution.collectAsStateWithLifecycle()
+    val streakChartData by viewModel.streakChartData.collectAsStateWithLifecycle()
+    val latestMilestone by viewModel.latestNewMilestone.collectAsStateWithLifecycle()
+
+    LaunchedEffect(latestMilestone) {
+        latestMilestone?.let { days ->
+            onNavigateToMilestoneCelebration(days)
+            viewModel.consumeMilestone()
+        }
+    }
+
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val successColor = Color(0xFF4CAF50)
 
     Scaffold(topBar = { TopAppBar(title = { Text("📊 Analytics") }) }) { paddingValues ->
         LazyColumn(
@@ -72,6 +105,43 @@ fun AnalyticsScreen(
                 }
             }
 
+            // Streak Activity Chart
+            if (streakChartData.isNotEmpty()) {
+                item {
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Text("Streak Activity (Last 30 days)", style = MaterialTheme.typography.titleMedium)
+                            Spacer(modifier = Modifier.height(12.dp))
+                            StreakBarChart(
+                                data = streakChartData,
+                                successColor = successColor,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(80.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Mood Distribution Chart
+            if (moodDistribution.isNotEmpty()) {
+                item {
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text("Mood Distribution", style = MaterialTheme.typography.titleMedium)
+                            Spacer(modifier = Modifier.height(4.dp))
+                            moodDistribution.forEach { dist ->
+                                MoodBar(distribution = dist, primaryColor = primaryColor)
+                            }
+                        }
+                    }
+                }
+            }
+
             item {
                 when (val state = milestonesState) {
                     is UiState.Success -> {
@@ -89,7 +159,7 @@ fun AnalyticsScreen(
                                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
                                             Text("🏆", style = MaterialTheme.typography.titleMedium)
-                                            Column {
+                                            Column(modifier = Modifier.weight(1f)) {
                                                 Text(milestone.title, style = MaterialTheme.typography.titleSmall)
                                                 milestone.description?.let {
                                                     Text(
@@ -98,6 +168,11 @@ fun AnalyticsScreen(
                                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                                     )
                                                 }
+                                            }
+                                            TextButton(
+                                                onClick = { onNavigateToMilestoneCelebration(milestone.days) }
+                                            ) {
+                                                Text("🎉")
                                             }
                                         }
                                     }
@@ -109,6 +184,66 @@ fun AnalyticsScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun StreakBarChart(
+    data: List<StreakChartPoint>,
+    successColor: Color,
+    modifier: Modifier = Modifier
+) {
+    val inactiveColor = MaterialTheme.colorScheme.surfaceVariant
+    Canvas(modifier = modifier) {
+        if (data.isEmpty()) return@Canvas
+        val barWidth = (size.width / data.size) * 0.7f
+        val spacing = (size.width / data.size) * 0.3f
+        data.forEachIndexed { index, point ->
+            val x = index * (barWidth + spacing) + spacing / 2f
+            val barHeight = if (point.value > 0) size.height else size.height * 0.15f
+            val y = size.height - barHeight
+            drawRect(
+                color = if (point.value > 0) successColor else inactiveColor,
+                topLeft = Offset(x, y),
+                size = Size(barWidth, barHeight)
+            )
+        }
+    }
+}
+
+@Composable
+private fun MoodBar(distribution: MoodDistribution, primaryColor: Color) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            "${distribution.mood.emoji} ${distribution.mood.label}",
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.width(100.dp)
+        )
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .height(12.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(distribution.percentage)
+                    .height(12.dp)
+                    .clip(CircleShape)
+                    .background(primaryColor)
+            )
+        }
+        Text(
+            "${distribution.count}",
+            style = MaterialTheme.typography.labelSmall,
+            modifier = Modifier.width(24.dp),
+            textAlign = TextAlign.End
+        )
     }
 }
 

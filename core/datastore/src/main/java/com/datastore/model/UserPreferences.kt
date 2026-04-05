@@ -14,7 +14,11 @@ data class UserPreferences(
     val language: String = "en",
     val lastBackupTime: Long = 0L,
     val totalCheckIns: Int = 0,
-    val longestStreak: Int = 0
+    val longestStreak: Int = 0,
+    // Profile fields
+    val userName: String = "",
+    val motivationStatement: String = "",
+    val journeyNotes: String = ""
 )
 
 enum class ThemeMode {

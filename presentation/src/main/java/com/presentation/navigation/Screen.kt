@@ -19,4 +19,8 @@ sealed class Screen(val route: String) {
         fun createRoute(resourceId: String) = "resource_detail/$resourceId"
     }
     object Settings : Screen("settings")
+    object Profile : Screen("profile")
+    object MilestoneCelebration : Screen("milestone_celebration/{days}") {
+        fun createRoute(days: Int) = "milestone_celebration/$days"
+    }
 }
