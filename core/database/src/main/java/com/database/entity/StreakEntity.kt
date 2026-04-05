@@ -2,9 +2,18 @@ package com.database.entity
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
-@Entity(tableName = "streak_entries")
+/**
+ * Index on `date` is critical: getStreakByDate() and getStreaksBetweenDates()
+ * are called on every statistics calculation. Without an index each call was a
+ * full table scan — O(n) — that gets worse as the user logs more days.
+ */
+@Entity(
+    tableName = "streak_entries",
+    indices = [Index(value = ["date"], unique = true)]
+)
 data class StreakEntity(
     @PrimaryKey(autoGenerate = true)
     @ColumnInfo(name = "id")
@@ -23,8 +32,8 @@ data class StreakEntity(
     val mood: Int? = null, // 1-5 rating
 
     @ColumnInfo(name = "created_at")
-    val createdAt: Long = System.currentTimeMillis(),
+    val createdAt: Long = 0,
 
     @ColumnInfo(name = "updated_at")
-    val updatedAt: Long = System.currentTimeMillis()
+    val updatedAt: Long = 0
 )

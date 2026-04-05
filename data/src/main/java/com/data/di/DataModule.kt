@@ -1,0 +1,45 @@
+package com.data.di
+
+import com.data.repository.GoalRepositoryImpl
+import com.data.repository.JournalRepositoryImpl
+import com.data.repository.ResourceRepositoryImpl
+import com.data.repository.StreakRepositoryImpl
+import com.domain.repository.GoalRepository
+import com.domain.repository.JournalRepository
+import com.domain.repository.ResourceRepository
+import com.domain.repository.StreakRepository
+import dagger.Binds
+import dagger.Module
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+abstract class DataModule {
+    
+    @Binds
+    @Singleton
+    abstract fun bindStreakRepository(
+        impl: StreakRepositoryImpl
+    ): StreakRepository
+    
+    @Binds
+    @Singleton
+    abstract fun bindGoalRepository(
+        impl: GoalRepositoryImpl
+    ): GoalRepository
+    
+    @Binds
+    @Singleton
+    abstract fun bindJournalRepository(
+        impl: JournalRepositoryImpl
+    ): JournalRepository
+    
+    @Binds
+    @Singleton
+    abstract fun bindResourceRepository(
+        impl: ResourceRepositoryImpl
+    ): ResourceRepository
+}
+
