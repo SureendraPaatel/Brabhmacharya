@@ -91,4 +91,17 @@ class PreferencesRepository @Inject constructor(
     suspend fun clearAllPreferences() {
         preferencesDataSource.clearAllPreferences()
     }
+
+    // Profile
+    suspend fun setUserName(name: String) {
+        preferencesDataSource.updateUserName(name)
+    }
+
+    suspend fun setMotivationStatement(statement: String) {
+        preferencesDataSource.updateMotivationStatement(statement)
+    }
+
+    suspend fun setJourneyNotes(notes: String) {
+        preferencesDataSource.updateJourneyNotes(notes)
+    }
 }

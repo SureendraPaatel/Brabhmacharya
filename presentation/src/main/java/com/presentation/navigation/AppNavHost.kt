@@ -24,7 +24,9 @@ import com.presentation.screen.goals.GoalsScreen
 import com.presentation.screen.journal.CreateEditJournalScreen
 import com.presentation.screen.journal.JournalDetailScreen
 import com.presentation.screen.journal.JournalListScreen
+import com.presentation.screen.milestone.MilestoneCelebrationScreen
 import com.presentation.screen.onboarding.OnboardingScreen
+import com.presentation.screen.profile.ProfileScreen
 import com.presentation.screen.resources.ResourceDetailScreen
 import com.presentation.screen.resources.ResourcesScreen
 import com.presentation.screen.settings.SettingsScreen
@@ -136,7 +138,11 @@ fun AppNavHost(
                 GoalsScreen()
             }
             composable(Screen.Analytics.route) {
-                AnalyticsScreen()
+                AnalyticsScreen(
+                    onNavigateToMilestoneCelebration = { days ->
+                        navController.navigate(Screen.MilestoneCelebration.createRoute(days))
+                    }
+                )
             }
             composable(Screen.Resources.route) {
                 ResourcesScreen(
@@ -155,7 +161,23 @@ fun AppNavHost(
             }
             composable(Screen.Settings.route) {
                 SettingsScreen(
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToProfile = { navController.navigate(Screen.Profile.route) }
+                )
+            }
+            composable(Screen.Profile.route) {
+                ProfileScreen(
                     onNavigateBack = { navController.popBackStack() }
+                )
+            }
+            composable(
+                route = Screen.MilestoneCelebration.route,
+                arguments = listOf(navArgument("days") { type = NavType.IntType })
+            ) { backStackEntry ->
+                val days = backStackEntry.arguments?.getInt("days") ?: 0
+                MilestoneCelebrationScreen(
+                    days = days,
+                    onDismiss = { navController.popBackStack() }
                 )
             }
         }

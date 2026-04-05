@@ -49,6 +49,12 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun setReminderTime(hour: Int, minute: Int) {
+        viewModelScope.launch {
+            preferencesRepository.setReminderTime(hour, minute)
+        }
+    }
+
     fun setAppLockEnabled(enabled: Boolean) {
         viewModelScope.launch {
             preferencesRepository.setAppLockEnabled(enabled)

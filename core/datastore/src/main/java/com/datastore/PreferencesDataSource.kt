@@ -8,6 +8,7 @@ import com.datastore.model.ThemeMode
 import com.datastore.model.UserPreferences
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.io.IOException
 
@@ -39,6 +40,9 @@ class PreferencesDataSource(private val context: Context) {
         val LAST_BACKUP_TIME = longPreferencesKey("last_backup_time")
         val TOTAL_CHECK_INS = intPreferencesKey("total_check_ins")
         val LONGEST_STREAK = intPreferencesKey("longest_streak")
+        val USER_NAME = stringPreferencesKey("user_name")
+        val MOTIVATION_STATEMENT = stringPreferencesKey("motivation_statement")
+        val JOURNEY_NOTES = stringPreferencesKey("journey_notes")
     }
     
     // ========================================================================
@@ -79,7 +83,10 @@ class PreferencesDataSource(private val context: Context) {
             language = preferences[PreferencesKeys.LANGUAGE] ?: "en",
             lastBackupTime = preferences[PreferencesKeys.LAST_BACKUP_TIME] ?: 0L,
             totalCheckIns = preferences[PreferencesKeys.TOTAL_CHECK_INS] ?: 0,
-            longestStreak = preferences[PreferencesKeys.LONGEST_STREAK] ?: 0
+            longestStreak = preferences[PreferencesKeys.LONGEST_STREAK] ?: 0,
+            userName = preferences[PreferencesKeys.USER_NAME] ?: "",
+            motivationStatement = preferences[PreferencesKeys.MOTIVATION_STATEMENT] ?: "",
+            journeyNotes = preferences[PreferencesKeys.JOURNEY_NOTES] ?: ""
         )
     }
     
@@ -181,6 +188,24 @@ class PreferencesDataSource(private val context: Context) {
             preferences.clear()
         }
     }
+
+    suspend fun updateUserName(name: String) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.USER_NAME] = name
+        }
+    }
+
+    suspend fun updateMotivationStatement(statement: String) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.MOTIVATION_STATEMENT] = statement
+        }
+    }
+
+    suspend fun updateJourneyNotes(notes: String) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.JOURNEY_NOTES] = notes
+        }
+    }
     
     // ========================================================================
     // SPECIFIC GETTERS (for one-time reads)
@@ -212,12 +237,4 @@ class PreferencesDataSource(private val context: Context) {
     }
 }
 
-// Add this extension function
-private suspend fun <T> Flow<T>.first(): T {
-    var result: T? = null
-    collect {
-        result = it
-        return@collect
-    }
-    return result ?: throw NoSuchElementException("Flow was empty")
-}
+

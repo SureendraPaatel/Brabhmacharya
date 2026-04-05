@@ -4,87 +4,85 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.lifecycleScope
 import com.brabhmacharya.core.designsystem.theme.BrahmacharyaTheme
-import com.brabhmacharya.navigation.AppNavigation
+import com.datastore.PreferencesRepository
+import com.presentation.navigation.AppNavHost
+import com.presentation.navigation.Screen
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 import timber.log.Timber
+import javax.inject.Inject
 
-/**
- * ARCHITECT LEVEL OPTIMIZATION:
- * 
- * Key principle: Minimize main thread blocking during setContent()
- * 
- * Strategy:
- * 1. Call setContent() immediately (this is FAST if done right)
- * 2. Keep splash visible during composition
- * 3. Use LaunchedEffect to defer heavy work INSIDE Compose
- * 4. Compose lazy-loads child composables
- * 
- * Why this works:
- * - setContent() returns quickly (doesn't wait for composition)
- * - Splash screen stays visible while Compose builds tree
- * - Heavy initialization (theme, navigation) deferred
- * - Main thread free to render frames
- */
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
+    @Inject
+    lateinit var preferencesRepository: PreferencesRepository
+
     override fun onCreate(savedInstanceState: Bundle?) {
-        // 1. Install splash FIRST (before super.onCreate)
         val splashScreen = installSplashScreen()
-        
-        // 2. Super.onCreate() ASAP
         super.onCreate(savedInstanceState)
-        
-        // 3. enableEdgeToEdge ASAP (lightweight operation)
         enableEdgeToEdge()
-        
-        // 4. Call setContent() IMMEDIATELY
-        // This returns quickly - Compose handles composition asynchronously
+
+        // Null until the async check completes — NavHost must not be created before
+        // the correct start destination is known (NavHost ignores startDestination
+        // changes after the first composition).
+        val startDestination = mutableStateOf<String?>(null)
+        var keepSplashScreen = true
+        splashScreen.setKeepOnScreenCondition { keepSplashScreen }
+
+        lifecycleScope.launch {
+            try {
+                // 5-second safety net: if DataStore never emits, dismiss the splash
+                // and fall back to onboarding rather than hanging forever.
+                withTimeout(5_000L) {
+                    val onboardingCompleted = preferencesRepository.isOnboardingCompleted()
+                    startDestination.value = if (onboardingCompleted) {
+                        Screen.Dashboard.route
+                    } else {
+                        Screen.Onboarding.route
+                    }
+                }
+            } catch (e: TimeoutCancellationException) {
+                Timber.w("Preferences read timed out — defaulting to onboarding")
+                startDestination.value = Screen.Onboarding.route
+            } catch (e: Exception) {
+                Timber.e(e, "Failed to read preferences — defaulting to onboarding")
+                startDestination.value = Screen.Onboarding.route
+            } finally {
+                // Always clear the flag so the splash is never stuck on-screen.
+                keepSplashScreen = false
+            }
+        }
+
         setContent {
-            // 5. Track composition completion
-            var isCompositionReady by remember { mutableStateOf(false) }
-            
-            // 6. Keep splash visible until composition is done
-            splashScreen.setKeepOnScreenCondition { !isCompositionReady }
-            
-            // 7. Design-system theme — provides custom colors, spacing, shapes
-            // BrahmacharyaTheme (design system) instead of BrabhmacharyaTheme (app stub),
-            // so LocalCustomColors is always available for all child composables.
             BrahmacharyaTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    // 8. Lazy navigation - screens load on demand
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        AppNavigation()
+                    // Only render AppNavHost once the destination is determined.
+                    // Reading `startDestination.value` inside the composable makes
+                    // Compose recompose this block when the coroutine writes the value.
+                    val destination by startDestination
+                    if (destination != null) {
+                        AppNavHost(startDestination = destination!!)
                     }
                 }
             }
-            
-            // 9. Mark composition complete after first frame
-            LaunchedEffect(Unit) {
-                // Wait for first frame to render
-                delay(50)
-                isCompositionReady = true
-                Timber.d("MainActivity composition ready, splash hidden")
-            }
         }
-        
-        Timber.d("MainActivity onCreate completed immediately")
+
+        Timber.d("MainActivity created")
     }
 }
 

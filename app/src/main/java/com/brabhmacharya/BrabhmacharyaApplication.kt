@@ -61,15 +61,23 @@ class BrahmacharyaApplication : Application(), Configuration.Provider {
      */
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
-    override val workManagerConfiguration: Configuration by lazy {
-        Configuration.Builder()
-            .setWorkerFactory(workerFactory)
-            .setMinimumLoggingLevel(if (BuildConfig.DEBUG) Log.DEBUG else Log.ERROR)
-            .build()
-    }
+    // Populated in onCreate() AFTER super.onCreate() injects all @Inject fields,
+    // so workerFactory is guaranteed non-null when WorkManager reads this property.
+    private lateinit var _workManagerConfiguration: Configuration
+
+    override val workManagerConfiguration: Configuration
+        get() = _workManagerConfiguration
 
     override fun onCreate() {
         super.onCreate()
+        // All @Inject fields (workerFactory, appDatabase, …) are now initialized.
+
+        // Build the WorkManager configuration eagerly so it is ready before
+        // the first WorkManager.getInstance() call in scheduleWorkers().
+        _workManagerConfiguration = Configuration.Builder()
+            .setWorkerFactory(workerFactory)
+            .setMinimumLoggingLevel(if (BuildConfig.DEBUG) Log.DEBUG else Log.ERROR)
+            .build()
 
         if (BuildConfig.DEBUG) {
             Timber.plant(Timber.DebugTree())
