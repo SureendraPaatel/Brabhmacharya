@@ -78,7 +78,7 @@ fun JournalListScreen(
             confirmButton = {
                 TextButton(onClick = {
                     dateRangeStart = dateRangePickerState.selectedStartDateMillis
-                    dateRangeEnd = dateRangePickerState.selectedEndDateMillis?.plus(86_399_999L)
+                    dateRangeEnd = dateRangePickerState.selectedEndDateMillis?.plus(END_OF_DAY_OFFSET_MS)
                     showDateRangePicker = false
                 }) { Text("OK") }
             },
@@ -306,3 +306,5 @@ private fun JournalCard(
         }
     }
 }
+
+private const val END_OF_DAY_OFFSET_MS = 86_399_999L
