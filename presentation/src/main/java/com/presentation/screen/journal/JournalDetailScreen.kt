@@ -1,5 +1,6 @@
 package com.presentation.screen.journal
 
+import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +15,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -34,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -50,6 +53,7 @@ fun JournalDetailScreen(
     viewModel: JournalViewModel = hiltViewModel()
 ) {
     val journalState by viewModel.selectedJournalState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     var showDeleteDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(journalId) {
@@ -87,6 +91,25 @@ fun JournalDetailScreen(
                     when (val state = journalState) {
                         is UiState.Success -> {
                             val journal = state.data
+                            IconButton(onClick = {
+                                val shareText = buildString {
+                                    append(journal.title)
+                                    append("\n\n")
+                                    append(journal.content)
+                                    if (journal.tags.isNotEmpty()) {
+                                        append("\n\n")
+                                        append(journal.tags.joinToString(" ") { "#$it" })
+                                    }
+                                }
+                                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_SUBJECT, journal.title)
+                                    putExtra(Intent.EXTRA_TEXT, shareText)
+                                }
+                                context.startActivity(Intent.createChooser(shareIntent, "Share Journal Entry"))
+                            }) {
+                                Icon(Icons.Default.Share, "Share")
+                            }
                             IconButton(onClick = { viewModel.toggleFavorite(journal.id) }) {
                                 Icon(
                                     if (journal.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,

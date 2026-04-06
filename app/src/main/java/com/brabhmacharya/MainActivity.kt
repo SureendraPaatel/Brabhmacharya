@@ -69,14 +69,16 @@ class MainActivity : ComponentActivity() {
         var keepSplashScreen = true
         splashScreen.setKeepOnScreenCondition { keepSplashScreen }
 
+        val openTracker = intent?.action == com.brabhmacharya.worker.DailyReminderWorker.ACTION_OPEN_TRACKER
+
         lifecycleScope.launch {
             try {
                 withTimeout(5_000L) {
                     val onboardingCompleted = preferencesRepository.isOnboardingCompleted()
-                    startDestination.value = if (onboardingCompleted) {
-                        Screen.Dashboard.route
-                    } else {
-                        Screen.Onboarding.route
+                    startDestination.value = when {
+                        !onboardingCompleted -> Screen.Onboarding.route
+                        openTracker -> Screen.Tracker.route
+                        else -> Screen.Dashboard.route
                     }
                 }
             } catch (e: TimeoutCancellationException) {

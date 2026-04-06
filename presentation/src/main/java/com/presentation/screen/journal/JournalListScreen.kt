@@ -22,6 +22,8 @@ import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
@@ -34,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -64,6 +67,28 @@ fun JournalListScreen(
     var showFilters by remember { mutableStateOf(false) }
     var selectedMoodFilter by remember { mutableStateOf<Mood?>(null) }
     var showFavoritesOnly by remember { mutableStateOf(false) }
+    var showDateRangePicker by remember { mutableStateOf(false) }
+    var dateRangeStart by remember { mutableStateOf<Long?>(null) }
+    var dateRangeEnd by remember { mutableStateOf<Long?>(null) }
+    val dateRangePickerState = rememberDateRangePickerState()
+
+    if (showDateRangePicker) {
+        DatePickerDialog(
+            onDismissRequest = { showDateRangePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    dateRangeStart = dateRangePickerState.selectedStartDateMillis
+                    dateRangeEnd = dateRangePickerState.selectedEndDateMillis?.plus(86_399_999L)
+                    showDateRangePicker = false
+                }) { Text("OK") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDateRangePicker = false }) { Text("Cancel") }
+            }
+        ) {
+            DateRangePicker(state = dateRangePickerState)
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -90,7 +115,7 @@ fun JournalListScreen(
                             Icon(
                                 Icons.Default.FilterList,
                                 contentDescription = "Filters",
-                                tint = if (selectedMoodFilter != null || showFavoritesOnly)
+                                tint = if (selectedMoodFilter != null || showFavoritesOnly || dateRangeStart != null)
                                     MaterialTheme.colorScheme.primary
                                 else
                                     MaterialTheme.colorScheme.onSurface
@@ -140,6 +165,23 @@ fun JournalListScreen(
                                 label = { Text("${mood.emoji} ${mood.label}") }
                             )
                         }
+                        FilterChip(
+                            selected = dateRangeStart != null,
+                            onClick = { showDateRangePicker = true },
+                            label = {
+                                Text(
+                                    if (dateRangeStart != null) "📅 ${dateRangeStart!!.toDateString()}–${dateRangeEnd?.toDateString() ?: ""}"
+                                    else "📅 Date Range"
+                                )
+                            }
+                        )
+                        if (dateRangeStart != null) {
+                            FilterChip(
+                                selected = false,
+                                onClick = { dateRangeStart = null; dateRangeEnd = null },
+                                label = { Text("Clear Date ✕") }
+                            )
+                        }
                     }
                 }
             }
@@ -156,6 +198,8 @@ fun JournalListScreen(
                         var result = journals
                         if (showFavoritesOnly) result = result.filter { it.isFavorite }
                         if (selectedMoodFilter != null) result = result.filter { it.mood == selectedMoodFilter }
+                        if (dateRangeStart != null) result = result.filter { it.date >= dateRangeStart!! }
+                        if (dateRangeEnd != null) result = result.filter { it.date <= dateRangeEnd!! }
                         result
                     }
 

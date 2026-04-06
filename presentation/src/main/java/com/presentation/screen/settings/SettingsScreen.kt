@@ -224,7 +224,7 @@ fun SettingsScreen(
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Backup & Export", style = MaterialTheme.typography.titleSmall)
                         Text("Export your data to a JSON file", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Button(onClick = { viewModel.exportData() }, modifier = Modifier.fillMaxWidth()) {
+                        Button(onClick = { viewModel.exportData(context) }, modifier = Modifier.fillMaxWidth()) {
                             Text("Export Data")
                         }
                         exportState?.let { message ->
