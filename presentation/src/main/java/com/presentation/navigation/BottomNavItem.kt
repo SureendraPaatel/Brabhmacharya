@@ -6,6 +6,7 @@ import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.ui.graphics.vector.ImageVector
 
 data class BottomNavItem(
@@ -20,4 +21,5 @@ val bottomNavItems = listOf(
     BottomNavItem("Journal", Icons.Default.Book, Screen.JournalList.route),
     BottomNavItem("Goals", Icons.Default.Flag, Screen.Goals.route),
     BottomNavItem("Analytics", Icons.Default.Analytics, Screen.Analytics.route),
+    BottomNavItem("Trophies", Icons.Default.Star, Screen.Achievements.route),
 )

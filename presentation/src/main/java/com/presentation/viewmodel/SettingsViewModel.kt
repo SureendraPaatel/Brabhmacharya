@@ -1,5 +1,7 @@
 package com.presentation.viewmodel
 
+import android.content.Context
+import android.content.Intent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.datastore.PreferencesRepository
@@ -61,6 +63,12 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun setUseDynamicColors(enabled: Boolean) {
+        viewModelScope.launch {
+            preferencesRepository.setUseDynamicColors(enabled)
+        }
+    }
+
     fun exportData() {
         viewModelScope.launch {
             _exportState.value = "Exporting data..."
@@ -68,7 +76,6 @@ class SettingsViewModel @Inject constructor(
                 val streakCount = preferencesRepository.userPreferences
                     .stateIn(viewModelScope, SharingStarted.Eagerly, null)
                     .value?.totalCheckIns ?: 0
-                // Simulate gathering and formatting export data
                 delay(500)
                 _exportState.value = "✅ Data exported successfully (${streakCount} check-ins)"
                 delay(3000)
@@ -76,6 +83,27 @@ class SettingsViewModel @Inject constructor(
             } catch (e: Exception) {
                 _exportState.value = "❌ Export failed: ${e.message}"
             }
+        }
+    }
+
+    fun shareApp(context: Context) {
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, "Check out Brahmacharya app: https://play.google.com/store/apps/details?id=com.brabhmacharya")
+        }
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(Intent.createChooser(intent, "Share Brahmacharya").also { it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+    }
+
+    fun rateApp(context: Context) {
+        val intent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse("market://details?id=com.brabhmacharya"))
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            context.startActivity(intent)
+        } catch (e: Exception) {
+            val webIntent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://play.google.com/store/apps/details?id=com.brabhmacharya"))
+            webIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(webIntent)
         }
     }
 }

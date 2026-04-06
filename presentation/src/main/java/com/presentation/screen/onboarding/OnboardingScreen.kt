@@ -37,34 +37,36 @@ import kotlinx.coroutines.launch
 private data class OnboardingPage(
     val emoji: String,
     val title: String,
-    val description: String
+    val description: String,
+    val bullets: List<String> = emptyList(),
+    val isNotificationPage: Boolean = false,
+    val isFinalPage: Boolean = false
 )
 
 private val onboardingPages = listOf(
     OnboardingPage(
         emoji = "🕉️",
-        title = "Welcome to Brahmacharya",
-        description = "Begin your journey of self-discipline, mindfulness, and inner strength. This app is your daily companion on the path to a more purposeful life."
+        title = "Build Better Habits",
+        description = "Your journey of self-discipline and growth begins here.",
+        bullets = listOf("Track Daily Progress", "Grow 1% Every Day", "Celebrate Milestones")
     ),
     OnboardingPage(
-        emoji = "🔥",
-        title = "Track Your Streak",
-        description = "Check in every day to build your streak. Watch your consistency grow with a beautiful calendar view and detailed statistics."
+        emoji = "📅",
+        title = "How It Works",
+        description = "Simple daily practice leads to profound transformation.",
+        bullets = listOf("Check In Daily", "Watch Growth Compound", "Reach Milestones")
     ),
     OnboardingPage(
-        emoji = "📝",
-        title = "Reflect & Journal",
-        description = "Write daily reflections, capture your mood, and add tags to organize your thoughts. Your journal is private and encrypted."
+        emoji = "🔔",
+        title = "Get Daily Reminders",
+        description = "Never Miss a Day",
+        isNotificationPage = true
     ),
     OnboardingPage(
-        emoji = "🎯",
-        title = "Set Meaningful Goals",
-        description = "Create goals with purpose. Use our templates or define your own. Track progress day by day and celebrate completions."
-    ),
-    OnboardingPage(
-        emoji = "📊",
-        title = "See Your Progress",
-        description = "Visualize your journey with charts, achievements, and milestones. Every step forward is worth celebrating."
+        emoji = "🚀",
+        title = "Let's Start Your Journey",
+        description = "Your transformation begins now",
+        isFinalPage = true
     )
 )
 
@@ -76,7 +78,8 @@ fun OnboardingScreen(
 ) {
     val pagerState = rememberPagerState(pageCount = { onboardingPages.size })
     val scope = rememberCoroutineScope()
-    val isLastPage = pagerState.currentPage == onboardingPages.lastIndex
+    val currentPage = pagerState.currentPage
+    val isLastPage = currentPage == onboardingPages.lastIndex
 
     Column(
         modifier = Modifier
@@ -100,7 +103,7 @@ fun OnboardingScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             repeat(onboardingPages.size) { index ->
-                val isSelected = pagerState.currentPage == index
+                val isSelected = currentPage == index
                 val color by animateColorAsState(
                     targetValue = if (isSelected) MaterialTheme.colorScheme.primary
                     else MaterialTheme.colorScheme.surfaceVariant,
@@ -118,38 +121,67 @@ fun OnboardingScreen(
 
         Spacer(modifier = Modifier.height(32.dp))
 
-        if (isLastPage) {
-            Button(
-                onClick = {
-                    viewModel.completeOnboarding()
-                    onOnboardingComplete()
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Get Started 🚀", fontWeight = FontWeight.SemiBold)
-            }
-        } else {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                OutlinedButton(
+        val page = onboardingPages[currentPage]
+
+        when {
+            page.isFinalPage -> {
+                Button(
                     onClick = {
                         viewModel.completeOnboarding()
                         onOnboardingComplete()
-                    }
+                    },
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Skip")
+                    Text("Begin →", fontWeight = FontWeight.SemiBold)
                 }
-                Button(
-                    onClick = {
-                        scope.launch {
-                            pagerState.animateScrollToPage(pagerState.currentPage + 1)
-                        }
+            }
+            page.isNotificationPage -> {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = {
+                            scope.launch {
+                                pagerState.animateScrollToPage(currentPage + 1)
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Enable", fontWeight = FontWeight.SemiBold)
                     }
+                    OutlinedButton(
+                        onClick = {
+                            scope.launch {
+                                pagerState.animateScrollToPage(currentPage + 1)
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Skip")
+                    }
+                }
+            }
+            else -> {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Next →")
+                    OutlinedButton(
+                        onClick = {
+                            viewModel.completeOnboarding()
+                            onOnboardingComplete()
+                        }
+                    ) {
+                        Text("Skip")
+                    }
+                    Button(
+                        onClick = {
+                            scope.launch {
+                                pagerState.animateScrollToPage(currentPage + 1)
+                            }
+                        }
+                    ) {
+                        Text("Next →")
+                    }
                 }
             }
         }
@@ -185,5 +217,16 @@ private fun OnboardingPageContent(page: OnboardingPage) {
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        if (page.bullets.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(16.dp))
+            page.bullets.forEach { bullet ->
+                Text(
+                    text = "• $bullet",
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
     }
 }

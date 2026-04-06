@@ -44,6 +44,7 @@ fun AppNavHost(
         Screen.JournalList.route,
         Screen.Goals.route,
         Screen.Analytics.route,
+        Screen.Achievements.route,
     )
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -163,13 +164,17 @@ fun AppNavHost(
             composable(Screen.Settings.route) {
                 SettingsScreen(
                     onNavigateBack = { navController.popBackStack() },
-                    onNavigateToProfile = { navController.navigate(Screen.Profile.route) }
+                    onNavigateToProfile = { navController.navigate(Screen.Profile.route) },
+                    onNavigateToAchievements = { navController.navigate(Screen.Achievements.route) }
                 )
             }
             composable(Screen.Profile.route) {
                 ProfileScreen(
                     onNavigateBack = { navController.popBackStack() }
                 )
+            }
+            composable(Screen.Achievements.route) {
+                AchievementsScreen(onNavigateBack = { navController.popBackStack() })
             }
             composable(
                 route = Screen.MilestoneCelebration.route,

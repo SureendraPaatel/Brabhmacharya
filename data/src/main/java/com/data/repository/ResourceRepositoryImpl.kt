@@ -1,17 +1,55 @@
 package com.data.repository
 
+import android.content.Context
 import com.domain.model.Resource
 import com.domain.model.ResourceCategory
 import com.domain.repository.ResourceRepository
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import org.json.JSONArray
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class ResourceRepositoryImpl @Inject constructor() : ResourceRepository {
+class ResourceRepositoryImpl @Inject constructor(
+    @ApplicationContext private val context: Context
+) : ResourceRepository {
 
-    private val resources: List<Resource> = listOf(
+    private val resources: List<Resource> by lazy { loadResources() }
+
+    private fun loadResources(): List<Resource> {
+        return try {
+            val json = context.assets.open("resources.json").bufferedReader().use { it.readText() }
+            val array = JSONArray(json)
+            List(array.length()) { i ->
+                val obj = array.getJSONObject(i)
+                val categoryName = obj.getString("category")
+                val category = try {
+                    ResourceCategory.valueOf(categoryName)
+                } catch (e: IllegalArgumentException) {
+                    ResourceCategory.GETTING_STARTED
+                }
+                val tagsArray = obj.optJSONArray("tags")
+                val tags = if (tagsArray != null) {
+                    List(tagsArray.length()) { j -> tagsArray.getString(j) }
+                } else emptyList()
+                Resource(
+                    id = obj.getString("id"),
+                    title = obj.getString("title"),
+                    content = obj.getString("content"),
+                    category = category,
+                    readTimeMinutes = obj.optInt("readTimeMinutes", 5),
+                    icon = obj.optString("icon", "📖"),
+                    tags = tags
+                )
+            }
+        } catch (e: Exception) {
+            hardcodedResources()
+        }
+    }
+
+    private fun hardcodedResources(): List<Resource> = listOf(
         Resource(
             id = "getting_started_1",
             title = "What is Brahmacharya?",

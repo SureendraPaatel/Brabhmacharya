@@ -42,6 +42,7 @@ dependencies {
 
     // Core Common
     implementation(project(":core:common"))
+    implementation(project(":core:datastore"))
 
     // Coroutines
     implementation(libs.kotlinx.coroutines.core)
