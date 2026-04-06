@@ -9,10 +9,16 @@ import androidx.room.PrimaryKey
  * Index on `completed` enables getActiveGoals() and getCompletedGoals()
  * to avoid full table scans. The goals table grows with every user goal,
  * so this index pays off continuously.
+ *
+ * Index on `status` enables fast filtering for the lifecycle-aware queries
+ * (PAUSED, ARCHIVED).
  */
 @Entity(
     tableName = "goals",
-    indices = [Index(value = ["completed"])]
+    indices = [
+        Index(value = ["completed"]),
+        Index(value = ["status"])
+    ]
 )
 data class GoalEntity(
     @PrimaryKey(autoGenerate = true)
@@ -53,5 +59,24 @@ data class GoalEntity(
     val createdAt: Long = 0,
 
     @ColumnInfo(name = "updated_at")
-    val updatedAt: Long = 0
+    val updatedAt: Long = 0,
+
+    // ── Lifecycle state (added in DB v3) ─────────────────────────────────────
+    @ColumnInfo(name = "status")
+    val status: String = "ACTIVE",
+
+    @ColumnInfo(name = "paused_date")
+    val pausedDate: Long? = null,
+
+    @ColumnInfo(name = "resumed_date")
+    val resumedDate: Long? = null,
+
+    @ColumnInfo(name = "archived_date")
+    val archivedDate: Long? = null,
+
+    @ColumnInfo(name = "pause_count")
+    val pauseCount: Int = 0,
+
+    @ColumnInfo(name = "total_active_days")
+    val totalActiveDays: Int = 0
 )

@@ -3,6 +3,7 @@ package com.data.mapper
 import com.database.entity.GoalEntity
 import com.domain.model.Goal
 import com.domain.model.GoalCategory
+import com.domain.model.GoalStatus
 
 object GoalMapper {
     
@@ -23,7 +24,13 @@ object GoalMapper {
             } ?: GoalCategory.PERSONAL,
             reminderEnabled = entity.reminderEnabled,
             createdAt = entity.createdAt,
-            updatedAt = entity.updatedAt
+            updatedAt = entity.updatedAt,
+            status = try { GoalStatus.valueOf(entity.status) } catch (_: IllegalArgumentException) { GoalStatus.ACTIVE },
+            pausedDate = entity.pausedDate,
+            resumedDate = entity.resumedDate,
+            archivedDate = entity.archivedDate,
+            pauseCount = entity.pauseCount,
+            totalActiveDays = entity.totalActiveDays
         )
     }
     
@@ -41,7 +48,13 @@ object GoalMapper {
             category = domain.category.name,
             reminderEnabled = domain.reminderEnabled,
             createdAt = domain.createdAt,
-            updatedAt = domain.updatedAt
+            updatedAt = domain.updatedAt,
+            status = domain.status.name,
+            pausedDate = domain.pausedDate,
+            resumedDate = domain.resumedDate,
+            archivedDate = domain.archivedDate,
+            pauseCount = domain.pauseCount,
+            totalActiveDays = domain.totalActiveDays
         )
     }
     

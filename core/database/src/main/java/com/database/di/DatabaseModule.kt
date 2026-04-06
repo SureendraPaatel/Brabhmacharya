@@ -1,5 +1,6 @@
 package com.database.di
 import android.content.Context
+import com.database.dao.AchievementDao
 import com.database.dao.GoalDao
 import com.database.dao.JournalDao
 import com.database.dao.MilestoneDao
@@ -45,4 +46,8 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideMilestoneDao(db: AppDatabase): MilestoneDao = db.milestoneDao()
+
+    @Provides
+    @Singleton
+    fun provideAchievementDao(db: AppDatabase): AchievementDao = db.achievementDao()
 }

@@ -13,7 +13,14 @@ data class Goal(
     val category: GoalCategory = GoalCategory.PERSONAL,
     val reminderEnabled: Boolean = false,
     val createdAt: Long = System.currentTimeMillis(),
-    val updatedAt: Long = System.currentTimeMillis()
+    val updatedAt: Long = System.currentTimeMillis(),
+    // Lifecycle state fields
+    val status: GoalStatus = GoalStatus.ACTIVE,
+    val pausedDate: Long? = null,
+    val resumedDate: Long? = null,
+    val archivedDate: Long? = null,
+    val pauseCount: Int = 0,
+    val totalActiveDays: Int = 0
 ) {
     val progressPercentage: Float
         get() = if (targetDays > 0) (currentProgress.toFloat() / targetDays * 100).coerceIn(0f, 100f) else 0f

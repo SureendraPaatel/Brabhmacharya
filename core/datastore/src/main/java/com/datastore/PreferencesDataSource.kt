@@ -43,6 +43,8 @@ class PreferencesDataSource(private val context: Context) {
         val USER_NAME = stringPreferencesKey("user_name")
         val MOTIVATION_STATEMENT = stringPreferencesKey("motivation_statement")
         val JOURNEY_NOTES = stringPreferencesKey("journey_notes")
+        val TOTAL_XP = intPreferencesKey("total_xp")
+        val LEVEL = intPreferencesKey("level")
     }
     
     // ========================================================================
@@ -86,7 +88,9 @@ class PreferencesDataSource(private val context: Context) {
             longestStreak = preferences[PreferencesKeys.LONGEST_STREAK] ?: 0,
             userName = preferences[PreferencesKeys.USER_NAME] ?: "",
             motivationStatement = preferences[PreferencesKeys.MOTIVATION_STATEMENT] ?: "",
-            journeyNotes = preferences[PreferencesKeys.JOURNEY_NOTES] ?: ""
+            journeyNotes = preferences[PreferencesKeys.JOURNEY_NOTES] ?: "",
+            totalXP = preferences[PreferencesKeys.TOTAL_XP] ?: 0,
+            level = preferences[PreferencesKeys.LEVEL] ?: 1
         )
     }
     
@@ -206,6 +210,19 @@ class PreferencesDataSource(private val context: Context) {
             preferences[PreferencesKeys.JOURNEY_NOTES] = notes
         }
     }
+
+    suspend fun addXP(amount: Int) {
+        dataStore.edit { preferences ->
+            val currentXP = (preferences[PreferencesKeys.TOTAL_XP] ?: 0) + amount
+            preferences[PreferencesKeys.TOTAL_XP] = currentXP
+            preferences[PreferencesKeys.LEVEL] = xpToLevel(currentXP)
+        }
+    }
+
+    suspend fun getTotalXP(): Int {
+        val preferences = dataStore.data.catch { emit(emptyPreferences()) }.map { it }.first()
+        return preferences[PreferencesKeys.TOTAL_XP] ?: 0
+    }
     
     // ========================================================================
     // SPECIFIC GETTERS (for one-time reads)
@@ -235,6 +252,20 @@ class PreferencesDataSource(private val context: Context) {
         val preferences = dataStore.data.catch { emit(emptyPreferences()) }.map { it }.first()
         return preferences[PreferencesKeys.APP_LOCK_ENABLED] ?: false
     }
+}
+
+// XP → Level mapping (private top-level helper)
+private fun xpToLevel(xp: Int): Int = when {
+    xp < 100   -> 1
+    xp < 250   -> 2
+    xp < 500   -> 3
+    xp < 1000  -> 4
+    xp < 2000  -> 5
+    xp < 3500  -> 6
+    xp < 5000  -> 7
+    xp < 7500  -> 8
+    xp < 10000 -> 9
+    else       -> 10
 }
 
 

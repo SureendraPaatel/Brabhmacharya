@@ -1,10 +1,12 @@
 package com.di
 
+import com.data.repository.AchievementRepositoryImpl
 import com.data.repository.GoalRepositoryImpl
 import com.data.repository.JournalRepositoryImpl
 import com.data.repository.MilestoneRepositoryImpl
 import com.data.repository.ResourceRepositoryImpl
 import com.data.repository.StreakRepositoryImpl
+import com.domain.repository.AchievementRepository
 import com.domain.repository.GoalRepository
 import com.domain.repository.JournalRepository
 import com.domain.repository.MilestoneRepository
@@ -39,4 +41,8 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindResourceRepository(impl: ResourceRepositoryImpl): ResourceRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindAchievementRepository(impl: AchievementRepositoryImpl): AchievementRepository
 }

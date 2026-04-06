@@ -18,6 +18,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.presentation.screen.achievements.AchievementsScreen
 import com.presentation.screen.analytics.AnalyticsScreen
 import com.presentation.screen.dashboard.DashboardScreen
 import com.presentation.screen.goals.GoalsScreen

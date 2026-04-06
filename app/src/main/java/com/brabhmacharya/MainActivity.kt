@@ -4,18 +4,46 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import com.brabhmacharya.core.designsystem.theme.BrahmacharyaTheme
 import com.datastore.PreferencesRepository
+import com.datastore.model.ThemeMode
 import com.presentation.navigation.AppNavHost
 import com.presentation.navigation.Screen
+import com.security.applock.AppLockManager
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.launch
@@ -29,22 +57,20 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var preferencesRepository: PreferencesRepository
 
+    @Inject
+    lateinit var appLockManager: AppLockManager
+
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        // Null until the async check completes — NavHost must not be created before
-        // the correct start destination is known (NavHost ignores startDestination
-        // changes after the first composition).
         val startDestination = mutableStateOf<String?>(null)
         var keepSplashScreen = true
         splashScreen.setKeepOnScreenCondition { keepSplashScreen }
 
         lifecycleScope.launch {
             try {
-                // 5-second safety net: if DataStore never emits, dismiss the splash
-                // and fall back to onboarding rather than hanging forever.
                 withTimeout(5_000L) {
                     val onboardingCompleted = preferencesRepository.isOnboardingCompleted()
                     startDestination.value = if (onboardingCompleted) {
@@ -60,23 +86,65 @@ class MainActivity : ComponentActivity() {
                 Timber.e(e, "Failed to read preferences — defaulting to onboarding")
                 startDestination.value = Screen.Onboarding.route
             } finally {
-                // Always clear the flag so the splash is never stuck on-screen.
                 keepSplashScreen = false
             }
         }
 
         setContent {
-            BrahmacharyaTheme {
+            val preferences by preferencesRepository.userPreferences.collectAsState(
+                initial = com.datastore.model.UserPreferences()
+            )
+            val darkTheme = when (preferences.themeMode) {
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+            }
+
+            BrahmacharyaTheme(
+                darkTheme = darkTheme,
+                dynamicColor = preferences.useDynamicColors
+            ) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    // Only render AppNavHost once the destination is determined.
-                    // Reading `startDestination.value` inside the composable makes
-                    // Compose recompose this block when the coroutine writes the value.
                     val destination by startDestination
                     if (destination != null) {
-                        AppNavHost(startDestination = destination!!)
+                        // App lock overlay — rendered on top of NavHost when locked
+                        val isLocked by appLockManager.isLocked.collectAsState()
+
+                        // Lifecycle observer: update active time on resume, check lock on pause
+                        val lifecycleOwner = LocalLifecycleOwner.current
+                        DisposableEffect(lifecycleOwner) {
+                            val observer = LifecycleEventObserver { _, event ->
+                                when (event) {
+                                    Lifecycle.Event.ON_RESUME -> appLockManager.updateLastActiveTime()
+                                    Lifecycle.Event.ON_PAUSE -> {
+                                        if (appLockManager.shouldLockApp()) {
+                                            appLockManager.lockApp()
+                                        }
+                                    }
+                                    else -> Unit
+                                }
+                            }
+                            lifecycleOwner.lifecycle.addObserver(observer)
+                            onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+                        }
+
+                        if (isLocked) {
+                            AppLockScreen(
+                                onUnlock = { pin ->
+                                    if (appLockManager.verifyPin(pin)) {
+                                        appLockManager.unlockApp()
+                                        true
+                                    } else {
+                                        false
+                                    }
+                                }
+                            )
+                        } else {
+                            AppNavHost(startDestination = destination!!)
+                        }
                     }
                 }
             }
@@ -86,120 +154,66 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-/*
-
-import android.os.Bundle
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.Modifier
-import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.lifecycle.lifecycleScope
-import com.brabhmacharya.core.designsystem.theme.BrahmacharyaTheme
-import com.datastore.PreferencesRepository
-import com.presentation.navigation.AppNavHost
-import com.presentation.navigation.Screen
-import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.launch
-import timber.log.Timber
-import javax.inject.Inject
-
-@AndroidEntryPoint
-class MainActivity : ComponentActivity() {
-
-    @Inject
-    lateinit var preferencesRepository: PreferencesRepository
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        val splashScreen = installSplashScreen()
-        super.onCreate(savedInstanceState)
-
-        var keepSplashScreen = true
-        splashScreen.setKeepOnScreenCondition { keepSplashScreen }
-
-        enableEdgeToEdge()
-
-        val startDestination = mutableStateOf(Screen.Dashboard.route)
-
-        lifecycleScope.launch {
-            val onboardingCompleted = preferencesRepository.isOnboardingCompleted()
-            startDestination.value = if (onboardingCompleted) {
-                Screen.Dashboard.route
-            } else {
-                Screen.Onboarding.route
-            }
-            keepSplashScreen = false
-        }
-
-        setContent {
-            BrahmacharyaTheme {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
-                ) {
-                    AppNavHost(startDestination = startDestination.value)
-                }
-            }
-        }
-
-        Timber.d("✅ MainActivity created")
-    }
-
-    override fun onResume() {
-        super.onResume()
-        Timber.d("MainActivity resumed")
-    }
-
-    override fun onPause() {
-        super.onPause()
-        Timber.d("MainActivity paused")
-    }
-}
-
-
-
 @Composable
-private fun AppContent(
-    onThemeToggle: () -> Unit
-) {
-    // Temporary placeholder screen
-    // This will be replaced with proper navigation in Phase 2
-    androidx.compose.foundation.layout.Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = androidx.compose.ui.Alignment.Center
+private fun AppLockScreen(onUnlock: (String) -> Boolean) {
+    var pin by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf(false) }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+        contentAlignment = Alignment.Center
     ) {
-        androidx.compose.foundation.layout.Column(
-            horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
-            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            androidx.compose.material3.Text(
-                text = "🕉️",
-                style = MaterialTheme.typography.displayLarge
-            )
-            androidx.compose.material3.Text(
-                text = "Brahmacharya",
-                style = MaterialTheme.typography.headlineLarge,
-                color = MaterialTheme.colorScheme.primary
-            )
-            androidx.compose.material3.Text(
-                text = "Foundation Setup Complete",
-                style = MaterialTheme.typography.bodyLarge,
+            Text("🔒", style = MaterialTheme.typography.displayMedium)
+            Text(
+                "App Locked",
+                style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.onBackground
             )
-
-            androidx.compose.material3.Button(
-                onClick = onThemeToggle,
-                modifier = Modifier.padding(top = 24.dp)
+            Text(
+                "Enter your PIN to continue",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedTextField(
+                value = pin,
+                onValueChange = {
+                    if (it.length <= 6) {
+                        pin = it
+                        error = false
+                    }
+                },
+                label = { Text("PIN") },
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                isError = error,
+                supportingText = if (error) ({ Text("Incorrect PIN") }) else null,
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Button(
+                onClick = {
+                    val success = onUnlock(pin)
+                    if (!success) {
+                        error = true
+                        pin = ""
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = pin.isNotEmpty()
             ) {
-                androidx.compose.material3.Text("Toggle Theme")
+                Text("Unlock")
             }
         }
     }
 }
-
-
- */

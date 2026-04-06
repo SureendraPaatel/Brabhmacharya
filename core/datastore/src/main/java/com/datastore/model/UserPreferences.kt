@@ -18,7 +18,10 @@ data class UserPreferences(
     // Profile fields
     val userName: String = "",
     val motivationStatement: String = "",
-    val journeyNotes: String = ""
+    val journeyNotes: String = "",
+    // Gamification
+    val totalXP: Int = 0,
+    val level: Int = 1
 )
 
 enum class ThemeMode {
