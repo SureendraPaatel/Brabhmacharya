@@ -63,9 +63,11 @@ fun JournalListScreen(
 ) {
     val journalsState by viewModel.journalsState.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
+    val allTags by viewModel.allTags.collectAsStateWithLifecycle()
     var isSearching by remember { mutableStateOf(false) }
     var showFilters by remember { mutableStateOf(false) }
     var selectedMoodFilter by remember { mutableStateOf<Mood?>(null) }
+    var selectedTagFilter by remember { mutableStateOf<String?>(null) }
     var showFavoritesOnly by remember { mutableStateOf(false) }
     var showDateRangePicker by remember { mutableStateOf(false) }
     var dateRangeStart by remember { mutableStateOf<Long?>(null) }
@@ -115,7 +117,7 @@ fun JournalListScreen(
                             Icon(
                                 Icons.Default.FilterList,
                                 contentDescription = "Filters",
-                                tint = if (selectedMoodFilter != null || showFavoritesOnly || dateRangeStart != null)
+                                tint = if (selectedMoodFilter != null || showFavoritesOnly || dateRangeStart != null || selectedTagFilter != null)
                                     MaterialTheme.colorScheme.primary
                                 else
                                     MaterialTheme.colorScheme.onSurface
@@ -183,6 +185,30 @@ fun JournalListScreen(
                             )
                         }
                     }
+                    if (allTags.isNotEmpty()) {
+                        Row(
+                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                "Tags:",
+                                style = MaterialTheme.typography.labelMedium,
+                                modifier = Modifier.align(Alignment.CenterVertically)
+                            )
+                            FilterChip(
+                                selected = selectedTagFilter == null,
+                                onClick = { selectedTagFilter = null },
+                                label = { Text("All") }
+                            )
+                            allTags.forEach { tag ->
+                                FilterChip(
+                                    selected = selectedTagFilter == tag,
+                                    onClick = { selectedTagFilter = if (selectedTagFilter == tag) null else tag },
+                                    label = { Text("#$tag") }
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
@@ -198,6 +224,7 @@ fun JournalListScreen(
                         var result = journals
                         if (showFavoritesOnly) result = result.filter { it.isFavorite }
                         if (selectedMoodFilter != null) result = result.filter { it.mood == selectedMoodFilter }
+                        if (selectedTagFilter != null) result = result.filter { selectedTagFilter in it.tags }
                         if (dateRangeStart != null) result = result.filter { it.date >= dateRangeStart!! }
                         if (dateRangeEnd != null) result = result.filter { it.date <= dateRangeEnd!! }
                         result

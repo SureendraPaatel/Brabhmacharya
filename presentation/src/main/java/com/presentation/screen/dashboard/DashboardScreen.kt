@@ -14,18 +14,22 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,6 +45,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.common.UiState
 import com.domain.model.Challenge
 import com.domain.model.DailyQuotes
+import com.domain.model.Mood
 import com.presentation.viewmodel.DashboardViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -58,6 +63,18 @@ fun DashboardScreen(
     val userPreferences by viewModel.userPreferences.collectAsStateWithLifecycle()
     val todaysChallenges by viewModel.todaysChallenges.collectAsStateWithLifecycle()
     val dailyQuote = remember { DailyQuotes.getDailyQuote() }
+
+    var showCheckInDialog by remember { mutableStateOf(false) }
+
+    if (showCheckInDialog) {
+        CheckInDialog(
+            onDismiss = { showCheckInDialog = false },
+            onCheckIn = { mood, notes ->
+                viewModel.checkIn(true, notes.ifBlank { null }, mood?.value)
+                showCheckInDialog = false
+            }
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -138,9 +155,13 @@ fun DashboardScreen(
                         Text("Today's Check-in", style = MaterialTheme.typography.titleMedium)
                         Spacer(modifier = Modifier.height(8.dp))
                         if (hasCheckedInToday) {
-                            Text("✅ You've already checked in today!", color = MaterialTheme.colorScheme.primary)
+                            Text("✅ You've checked in today!", color = MaterialTheme.colorScheme.primary)
+                            Spacer(modifier = Modifier.height(8.dp))
+                            OutlinedButton(onClick = onNavigateToTracker, modifier = Modifier.fillMaxWidth()) {
+                                Text("📅 View Tracker & Calendar")
+                            }
                         } else {
-                            Button(onClick = onNavigateToTracker, modifier = Modifier.fillMaxWidth()) {
+                            Button(onClick = { showCheckInDialog = true }, modifier = Modifier.fillMaxWidth()) {
                                 Text("Check In Now")
                             }
                         }
@@ -177,6 +198,50 @@ fun DashboardScreen(
             }
         }
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CheckInDialog(
+    onDismiss: () -> Unit,
+    onCheckIn: (Mood?, String) -> Unit
+) {
+    var selectedMood by remember { mutableStateOf<Mood?>(null) }
+    var notes by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Today's Check-in 🔥") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("How are you feeling today?", style = MaterialTheme.typography.bodyMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Mood.values().forEach { mood ->
+                        FilterChip(
+                            selected = selectedMood == mood,
+                            onClick = { selectedMood = if (selectedMood == mood) null else mood },
+                            label = { Text(mood.emoji) }
+                        )
+                    }
+                }
+                OutlinedTextField(
+                    value = notes,
+                    onValueChange = { notes = it },
+                    label = { Text("Notes (optional)") },
+                    modifier = Modifier.fillMaxWidth(),
+                    maxLines = 3
+                )
+            }
+        },
+        confirmButton = {
+            Button(onClick = { onCheckIn(selectedMood, notes) }) {
+                Text("✅ Mark Successful")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
+    )
 }
 
 @Composable

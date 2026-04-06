@@ -112,4 +112,8 @@ class PreferencesRepository @Inject constructor(
     suspend fun getTotalXP(): Int {
         return preferencesDataSource.getTotalXP()
     }
+
+    suspend fun setDarkModeSchedule(enabled: Boolean, startHour: Int, endHour: Int) {
+        preferencesDataSource.updateDarkModeSchedule(enabled, startHour, endHour)
+    }
 }

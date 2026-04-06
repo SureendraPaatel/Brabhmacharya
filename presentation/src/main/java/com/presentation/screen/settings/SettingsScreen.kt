@@ -1,5 +1,7 @@
 package com.presentation.screen.settings
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -48,8 +50,15 @@ fun SettingsScreen(
 ) {
     val preferences by viewModel.preferences.collectAsStateWithLifecycle()
     val exportState by viewModel.exportState.collectAsStateWithLifecycle()
+    val importState by viewModel.importState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var showTimePicker by remember { mutableStateOf(false) }
+
+    val importFilePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        uri?.let { viewModel.importData(context, it) }
+    }
 
     val reminderHour = preferences?.reminderTimeHour ?: 20
     val reminderMinute = preferences?.reminderTimeMinute ?: 0
@@ -158,6 +167,90 @@ fun SettingsScreen(
             }
 
             item {
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column {
+                                Text("Dark Mode Schedule", style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    if (preferences?.darkModeScheduleEnabled == true)
+                                        "Auto-dark ${preferences?.darkModeStartHour ?: 20}:00 → ${preferences?.darkModeEndHour ?: 7}:00"
+                                    else "Disabled",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(
+                                checked = preferences?.darkModeScheduleEnabled ?: false,
+                                onCheckedChange = { enabled ->
+                                    viewModel.setDarkModeSchedule(
+                                        enabled,
+                                        preferences?.darkModeStartHour ?: 20,
+                                        preferences?.darkModeEndHour ?: 7
+                                    )
+                                }
+                            )
+                        }
+                        if (preferences?.darkModeScheduleEnabled == true) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("Dark from", style = MaterialTheme.typography.labelSmall)
+                                    var showDarkStart by remember { mutableStateOf(false) }
+                                    if (showDarkStart) {
+                                        val tps = rememberTimePickerState(initialHour = preferences?.darkModeStartHour ?: 20, initialMinute = 0)
+                                        androidx.compose.material3.AlertDialog(
+                                            onDismissRequest = { showDarkStart = false },
+                                            title = { Text("Dark mode starts at") },
+                                            text = { Column(horizontalAlignment = Alignment.CenterHorizontally) { TimePicker(state = tps) } },
+                                            confirmButton = {
+                                                Button(onClick = {
+                                                    viewModel.setDarkModeSchedule(true, tps.hour, preferences?.darkModeEndHour ?: 7)
+                                                    showDarkStart = false
+                                                }) { Text("Set") }
+                                            },
+                                            dismissButton = { TextButton(onClick = { showDarkStart = false }) { Text("Cancel") } }
+                                        )
+                                    }
+                                    TextButton(onClick = { showDarkStart = true }) {
+                                        Text("${preferences?.darkModeStartHour ?: 20}:00")
+                                    }
+                                }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("Light from", style = MaterialTheme.typography.labelSmall)
+                                    var showDarkEnd by remember { mutableStateOf(false) }
+                                    if (showDarkEnd) {
+                                        val tpe = rememberTimePickerState(initialHour = preferences?.darkModeEndHour ?: 7, initialMinute = 0)
+                                        androidx.compose.material3.AlertDialog(
+                                            onDismissRequest = { showDarkEnd = false },
+                                            title = { Text("Light mode starts at") },
+                                            text = { Column(horizontalAlignment = Alignment.CenterHorizontally) { TimePicker(state = tpe) } },
+                                            confirmButton = {
+                                                Button(onClick = {
+                                                    viewModel.setDarkModeSchedule(true, preferences?.darkModeStartHour ?: 20, tpe.hour)
+                                                    showDarkEnd = false
+                                                }) { Text("Set") }
+                                            },
+                                            dismissButton = { TextButton(onClick = { showDarkEnd = false }) { Text("Cancel") } }
+                                        )
+                                    }
+                                    TextButton(onClick = { showDarkEnd = true }) {
+                                        Text("${preferences?.darkModeEndHour ?: 7}:00")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            item {
                 Text("Notifications", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
             }
             item {
@@ -228,6 +321,15 @@ fun SettingsScreen(
                             Text("Export Data")
                         }
                         exportState?.let { message ->
+                            Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                        }
+                        OutlinedButton(
+                            onClick = { importFilePicker.launch(arrayOf("application/json")) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("📥 Import / Restore Backup")
+                        }
+                        importState?.let { message ->
                             Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                         }
                     }

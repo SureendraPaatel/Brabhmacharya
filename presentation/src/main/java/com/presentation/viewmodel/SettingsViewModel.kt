@@ -3,6 +3,7 @@ package com.presentation.viewmodel
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
@@ -11,6 +12,12 @@ import androidx.lifecycle.viewModelScope
 import com.datastore.PreferencesRepository
 import com.datastore.model.ThemeMode
 import com.datastore.model.UserPreferences
+import com.domain.model.Goal
+import com.domain.model.GoalCategory
+import com.domain.model.GoalStatus
+import com.domain.model.Journal
+import com.domain.model.Mood
+import com.domain.model.Streak
 import com.domain.repository.GoalRepository
 import com.domain.repository.JournalRepository
 import com.domain.repository.StreakRepository
@@ -45,6 +52,9 @@ class SettingsViewModel @Inject constructor(
     private val _exportState = MutableStateFlow<String?>(null)
     val exportState: StateFlow<String?> = _exportState.asStateFlow()
 
+    private val _importState = MutableStateFlow<String?>(null)
+    val importState: StateFlow<String?> = _importState.asStateFlow()
+
     fun setThemeMode(theme: String) {
         viewModelScope.launch {
             val mode = when (theme.uppercase()) {
@@ -77,6 +87,12 @@ class SettingsViewModel @Inject constructor(
     fun setUseDynamicColors(enabled: Boolean) {
         viewModelScope.launch {
             preferencesRepository.setUseDynamicColors(enabled)
+        }
+    }
+
+    fun setDarkModeSchedule(enabled: Boolean, startHour: Int, endHour: Int) {
+        viewModelScope.launch {
+            preferencesRepository.setDarkModeSchedule(enabled, startHour, endHour)
         }
     }
 
@@ -176,6 +192,98 @@ class SettingsViewModel @Inject constructor(
             val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
             downloadsDir.mkdirs()
             File(downloadsDir, fileName).writeText(content)
+        }
+    }
+
+    fun importData(context: Context, uri: Uri) {
+        viewModelScope.launch {
+            _importState.value = "Importing data..."
+            try {
+                val json = context.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
+                    ?: throw IllegalStateException("Cannot read file")
+
+                val root = JSONObject(json)
+                var journalCount = 0
+                var streakCount = 0
+                var goalCount = 0
+
+                val journalsArray: JSONArray? = root.optJSONArray("journals")
+                if (journalsArray != null) {
+                    for (i in 0 until journalsArray.length()) {
+                        val obj = journalsArray.getJSONObject(i)
+                        val tagsArray = obj.optJSONArray("tags")
+                        val tags = mutableListOf<String>()
+                        if (tagsArray != null) {
+                            for (j in 0 until tagsArray.length()) tags.add(tagsArray.getString(j))
+                        }
+                        val journal = Journal(
+                            title = obj.optString("title", "Untitled"),
+                            content = obj.optString("content", ""),
+                            date = obj.optLong("date", System.currentTimeMillis()),
+                            mood = obj.optString("mood").takeIf { it.isNotEmpty() }?.let {
+                                runCatching { Mood.valueOf(it) }.getOrNull()
+                            },
+                            tags = tags,
+                            isFavorite = obj.optBoolean("isFavorite", false),
+                            createdAt = obj.optLong("createdAt", System.currentTimeMillis()),
+                            updatedAt = obj.optLong("updatedAt", System.currentTimeMillis())
+                        )
+                        journalRepository.insertJournal(journal)
+                        journalCount++
+                    }
+                }
+
+                val streaksArray: JSONArray? = root.optJSONArray("streaks")
+                if (streaksArray != null) {
+                    for (i in 0 until streaksArray.length()) {
+                        val obj = streaksArray.getJSONObject(i)
+                        val streak = Streak(
+                            date = obj.optLong("date", System.currentTimeMillis()),
+                            successful = obj.optBoolean("successful", true),
+                            notes = obj.optString("notes").takeIf { it.isNotEmpty() },
+                            mood = obj.optString("mood").takeIf { it.isNotEmpty() }?.let {
+                                runCatching { Mood.valueOf(it) }.getOrNull()
+                            },
+                            createdAt = obj.optLong("createdAt", System.currentTimeMillis()),
+                            updatedAt = obj.optLong("updatedAt", System.currentTimeMillis())
+                        )
+                        streakRepository.insertStreak(streak)
+                        streakCount++
+                    }
+                }
+
+                val goalsArray: JSONArray? = root.optJSONArray("goals")
+                if (goalsArray != null) {
+                    for (i in 0 until goalsArray.length()) {
+                        val obj = goalsArray.getJSONObject(i)
+                        val goal = Goal(
+                            title = obj.optString("title", "Goal"),
+                            description = obj.optString("description").takeIf { it.isNotEmpty() },
+                            targetDays = obj.optInt("targetDays", 30),
+                            currentProgress = obj.optInt("currentProgress", 0),
+                            startDate = obj.optLong("startDate", System.currentTimeMillis()),
+                            targetDate = obj.optLong("targetDate", 0L).takeIf { it != 0L },
+                            completed = obj.optBoolean("completed", false),
+                            completedDate = obj.optLong("completedDate", 0L).takeIf { it != 0L },
+                            category = obj.optString("category").takeIf { it.isNotEmpty() }?.let {
+                                runCatching { GoalCategory.valueOf(it) }.getOrNull()
+                            } ?: GoalCategory.PERSONAL,
+                            status = obj.optString("status").takeIf { it.isNotEmpty() }?.let {
+                                runCatching { GoalStatus.valueOf(it) }.getOrNull()
+                            } ?: GoalStatus.ACTIVE,
+                            createdAt = obj.optLong("createdAt", System.currentTimeMillis()),
+                            updatedAt = obj.optLong("updatedAt", System.currentTimeMillis())
+                        )
+                        goalRepository.insertGoal(goal)
+                        goalCount++
+                    }
+                }
+
+                _importState.value = "✅ Imported $journalCount journals, $streakCount check-ins, $goalCount goals"
+            } catch (e: Exception) {
+                Timber.e(e, "Import failed")
+                _importState.value = "❌ Import failed: ${e.message}"
+            }
         }
     }
 

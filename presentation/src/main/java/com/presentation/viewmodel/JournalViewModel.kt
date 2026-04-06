@@ -13,11 +13,14 @@ import com.domain.usecase.journal.SearchJournalsUseCase
 import com.domain.usecase.journal.UpdateJournalUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -41,6 +44,17 @@ class JournalViewModel @Inject constructor(
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+
+    /** All unique tags collected across every journal — used for autocomplete and tag filtering. */
+    val allTags: StateFlow<List<String>> = _journalsState
+        .map { state ->
+            (state as? UiState.Success)?.data
+                ?.flatMap { it.tags }
+                ?.distinct()
+                ?.sorted()
+                ?: emptyList()
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private var _currentJournal: Journal? = null
 

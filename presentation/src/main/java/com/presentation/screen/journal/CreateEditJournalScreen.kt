@@ -1,11 +1,13 @@
 package com.presentation.screen.journal
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Save
@@ -17,6 +19,7 @@ import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -44,6 +47,7 @@ fun CreateEditJournalScreen(
 ) {
     val isEditMode = journalId != null
     val saveResult by viewModel.saveResult.collectAsStateWithLifecycle()
+    val allTags by viewModel.allTags.collectAsStateWithLifecycle()
 
     var title by remember { mutableStateOf("") }
     var content by remember { mutableStateOf("") }
@@ -141,14 +145,39 @@ fun CreateEditJournalScreen(
                 TextButton(
                     onClick = {
                         if (tagInput.isNotBlank()) {
-                            tags = tags + tagInput.trim()
+                            val trimmed = tagInput.trim()
+                            if (trimmed !in tags) tags = tags + trimmed
                             tagInput = ""
                         }
                     }
                 ) { Text("Add") }
             }
+            // Autocomplete suggestions from previously used tags
+            val suggestions = remember(tagInput, allTags, tags) {
+                if (tagInput.isBlank()) emptyList()
+                else allTags.filter { it.startsWith(tagInput.trim(), ignoreCase = true) && it !in tags }
+            }
+            if (suggestions.isNotEmpty()) {
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    suggestions.forEach { suggestion ->
+                        SuggestionChip(
+                            onClick = {
+                                if (suggestion !in tags) tags = tags + suggestion
+                                tagInput = ""
+                            },
+                            label = { Text("#$suggestion") }
+                        )
+                    }
+                }
+            }
             if (tags.isNotEmpty()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
                     tags.forEach { tag ->
                         InputChip(
                             selected = false,

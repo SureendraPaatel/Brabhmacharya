@@ -45,6 +45,9 @@ class PreferencesDataSource(private val context: Context) {
         val JOURNEY_NOTES = stringPreferencesKey("journey_notes")
         val TOTAL_XP = intPreferencesKey("total_xp")
         val LEVEL = intPreferencesKey("level")
+        val DARK_MODE_SCHEDULE_ENABLED = booleanPreferencesKey("dark_mode_schedule_enabled")
+        val DARK_MODE_START_HOUR = intPreferencesKey("dark_mode_start_hour")
+        val DARK_MODE_END_HOUR = intPreferencesKey("dark_mode_end_hour")
     }
     
     // ========================================================================
@@ -90,7 +93,10 @@ class PreferencesDataSource(private val context: Context) {
             motivationStatement = preferences[PreferencesKeys.MOTIVATION_STATEMENT] ?: "",
             journeyNotes = preferences[PreferencesKeys.JOURNEY_NOTES] ?: "",
             totalXP = preferences[PreferencesKeys.TOTAL_XP] ?: 0,
-            level = preferences[PreferencesKeys.LEVEL] ?: 1
+            level = preferences[PreferencesKeys.LEVEL] ?: 1,
+            darkModeScheduleEnabled = preferences[PreferencesKeys.DARK_MODE_SCHEDULE_ENABLED] ?: false,
+            darkModeStartHour = preferences[PreferencesKeys.DARK_MODE_START_HOUR] ?: 20,
+            darkModeEndHour = preferences[PreferencesKeys.DARK_MODE_END_HOUR] ?: 7
         )
     }
     
@@ -251,6 +257,14 @@ class PreferencesDataSource(private val context: Context) {
     suspend fun isAppLockEnabled(): Boolean {
         val preferences = dataStore.data.catch { emit(emptyPreferences()) }.map { it }.first()
         return preferences[PreferencesKeys.APP_LOCK_ENABLED] ?: false
+    }
+
+    suspend fun updateDarkModeSchedule(enabled: Boolean, startHour: Int, endHour: Int) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.DARK_MODE_SCHEDULE_ENABLED] = enabled
+            preferences[PreferencesKeys.DARK_MODE_START_HOUR] = startHour
+            preferences[PreferencesKeys.DARK_MODE_END_HOUR] = endHour
+        }
     }
 }
 

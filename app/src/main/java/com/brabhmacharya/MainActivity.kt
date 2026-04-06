@@ -41,6 +41,7 @@ import androidx.lifecycle.lifecycleScope
 import com.brabhmacharya.core.designsystem.theme.BrahmacharyaTheme
 import com.datastore.PreferencesRepository
 import com.datastore.model.ThemeMode
+import com.datastore.model.UserPreferences
 import com.presentation.navigation.AppNavHost
 import com.presentation.navigation.Screen
 import com.security.applock.AppLockManager
@@ -49,6 +50,7 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import timber.log.Timber
+import java.util.Calendar
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -96,10 +98,13 @@ class MainActivity : ComponentActivity() {
             val preferences by preferencesRepository.userPreferences.collectAsState(
                 initial = com.datastore.model.UserPreferences()
             )
-            val darkTheme = when (preferences.themeMode) {
-                ThemeMode.LIGHT -> false
-                ThemeMode.DARK -> true
-                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+            val darkTheme = when {
+                preferences.darkModeScheduleEnabled -> isDarkModeScheduleActive(
+                    preferences.darkModeStartHour, preferences.darkModeEndHour
+                )
+                preferences.themeMode == ThemeMode.LIGHT -> false
+                preferences.themeMode == ThemeMode.DARK -> true
+                else -> isSystemInDarkTheme()
             }
 
             BrahmacharyaTheme(
@@ -153,6 +158,19 @@ class MainActivity : ComponentActivity() {
         }
 
         Timber.d("MainActivity created")
+    }
+}
+
+/**
+ * Returns true if the current hour falls within the scheduled dark-mode window.
+ * Handles overnight ranges (e.g. startHour=20, endHour=7 → dark from 20:xx to 06:59).
+ */
+private fun isDarkModeScheduleActive(startHour: Int, endHour: Int): Boolean {
+    val currentHour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+    return if (startHour <= endHour) {
+        currentHour in startHour until endHour
+    } else {
+        currentHour >= startHour || currentHour < endHour
     }
 }
 

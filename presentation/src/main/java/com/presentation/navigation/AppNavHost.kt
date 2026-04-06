@@ -40,7 +40,6 @@ fun AppNavHost(
 ) {
     val screensWithBottomBar = setOf(
         Screen.Dashboard.route,
-        Screen.Tracker.route,
         Screen.JournalList.route,
         Screen.Goals.route,
         Screen.Analytics.route,

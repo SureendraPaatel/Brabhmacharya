@@ -21,7 +21,11 @@ data class UserPreferences(
     val journeyNotes: String = "",
     // Gamification
     val totalXP: Int = 0,
-    val level: Int = 1
+    val level: Int = 1,
+    // Dark mode scheduling
+    val darkModeScheduleEnabled: Boolean = false,
+    val darkModeStartHour: Int = 20,   // 8 PM
+    val darkModeEndHour: Int = 7       // 7 AM
 )
 
 enum class ThemeMode {
