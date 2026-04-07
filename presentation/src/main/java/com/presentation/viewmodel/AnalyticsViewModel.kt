@@ -9,6 +9,7 @@ import com.domain.model.Mood
 import com.domain.model.Streak
 import com.domain.model.StreakStatistics
 import com.domain.repository.MilestoneRepository
+import com.domain.repository.StreakRepository
 import com.domain.usecase.streak.GetStreakStatisticsUseCase
 import com.domain.usecase.streak.GetStreaksUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.util.Calendar
 import javax.inject.Inject
 
 data class MoodDistribution(val mood: Mood, val count: Int, val percentage: Float)
@@ -25,7 +27,8 @@ data class StreakChartPoint(val dayLabel: String, val value: Int)
 class AnalyticsViewModel @Inject constructor(
     private val getStreakStatisticsUseCase: GetStreakStatisticsUseCase,
     private val getStreaksUseCase: GetStreaksUseCase,
-    private val milestoneRepository: MilestoneRepository
+    private val milestoneRepository: MilestoneRepository,
+    private val streakRepository: StreakRepository
 ) : ViewModel() {
 
     private val _statsState = MutableStateFlow<UiState<StreakStatistics>>(UiState.Loading)
@@ -42,6 +45,9 @@ class AnalyticsViewModel @Inject constructor(
 
     private val _latestNewMilestone = MutableStateFlow<Int?>(null)
     val latestNewMilestone: StateFlow<Int?> = _latestNewMilestone.asStateFlow()
+
+    private val _heatmapData = MutableStateFlow<Map<Long, Float>>(emptyMap())
+    val heatmapData: StateFlow<Map<Long, Float>> = _heatmapData.asStateFlow()
 
     init {
         loadData()
@@ -61,7 +67,6 @@ class AnalyticsViewModel @Inject constructor(
         viewModelScope.launch {
             milestoneRepository.getAllMilestones().collect { milestones ->
                 _milestonesState.value = UiState.Success(milestones)
-                // Surface the most recently earned milestone for celebration
                 val latest = milestones.maxByOrNull { it.achievedDate }
                 _latestNewMilestone.value = latest?.days
             }
@@ -70,8 +75,35 @@ class AnalyticsViewModel @Inject constructor(
             getStreaksUseCase().collect { streaks ->
                 buildMoodDistribution(streaks.mapNotNull { it.mood })
                 buildStreakChart(streaks.sortedBy { it.date })
+                buildHeatmap(streaks)
             }
         }
+        viewModelScope.launch {
+            loadYearHeatmap()
+        }
+    }
+
+    private suspend fun loadYearHeatmap() {
+        val cal = Calendar.getInstance()
+        val yearEnd = cal.timeInMillis
+        cal.set(Calendar.DAY_OF_YEAR, 1)
+        cal.set(Calendar.HOUR_OF_DAY, 0)
+        cal.set(Calendar.MINUTE, 0)
+        cal.set(Calendar.SECOND, 0)
+        cal.set(Calendar.MILLISECOND, 0)
+        val yearStart = cal.timeInMillis
+        streakRepository.getStreaksByDateRange(yearStart, yearEnd).collect { streaks ->
+            buildHeatmap(streaks)
+        }
+    }
+
+    private fun buildHeatmap(streaks: List<Streak>) {
+        val map = mutableMapOf<Long, Float>()
+        streaks.forEach { streak ->
+            val dayStart = streak.date
+            map[dayStart] = if (streak.successful) 1.0f else 0.3f
+        }
+        _heatmapData.value = map
     }
 
     private fun buildMoodDistribution(moods: List<Mood>) {

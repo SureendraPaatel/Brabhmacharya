@@ -104,4 +104,16 @@ class PreferencesRepository @Inject constructor(
     suspend fun setJourneyNotes(notes: String) {
         preferencesDataSource.updateJourneyNotes(notes)
     }
+
+    suspend fun addXP(amount: Int) {
+        preferencesDataSource.addXP(amount)
+    }
+
+    suspend fun getTotalXP(): Int {
+        return preferencesDataSource.getTotalXP()
+    }
+
+    suspend fun setDarkModeSchedule(enabled: Boolean, startHour: Int, endHour: Int) {
+        preferencesDataSource.updateDarkModeSchedule(enabled, startHour, endHour)
+    }
 }

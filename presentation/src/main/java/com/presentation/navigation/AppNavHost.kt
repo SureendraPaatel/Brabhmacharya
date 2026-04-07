@@ -18,6 +18,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.presentation.screen.achievements.AchievementsScreen
 import com.presentation.screen.analytics.AnalyticsScreen
 import com.presentation.screen.dashboard.DashboardScreen
 import com.presentation.screen.goals.GoalsScreen
@@ -39,10 +40,10 @@ fun AppNavHost(
 ) {
     val screensWithBottomBar = setOf(
         Screen.Dashboard.route,
-        Screen.Tracker.route,
         Screen.JournalList.route,
         Screen.Goals.route,
         Screen.Analytics.route,
+        Screen.Achievements.route,
     )
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -162,13 +163,17 @@ fun AppNavHost(
             composable(Screen.Settings.route) {
                 SettingsScreen(
                     onNavigateBack = { navController.popBackStack() },
-                    onNavigateToProfile = { navController.navigate(Screen.Profile.route) }
+                    onNavigateToProfile = { navController.navigate(Screen.Profile.route) },
+                    onNavigateToAchievements = { navController.navigate(Screen.Achievements.route) }
                 )
             }
             composable(Screen.Profile.route) {
                 ProfileScreen(
                     onNavigateBack = { navController.popBackStack() }
                 )
+            }
+            composable(Screen.Achievements.route) {
+                AchievementsScreen(onNavigateBack = { navController.popBackStack() })
             }
             composable(
                 route = Screen.MilestoneCelebration.route,

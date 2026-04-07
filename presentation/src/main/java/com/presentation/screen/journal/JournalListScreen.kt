@@ -22,6 +22,8 @@ import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
@@ -34,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,10 +63,34 @@ fun JournalListScreen(
 ) {
     val journalsState by viewModel.journalsState.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
+    val allTags by viewModel.allTags.collectAsStateWithLifecycle()
     var isSearching by remember { mutableStateOf(false) }
     var showFilters by remember { mutableStateOf(false) }
     var selectedMoodFilter by remember { mutableStateOf<Mood?>(null) }
+    var selectedTagFilter by remember { mutableStateOf<String?>(null) }
     var showFavoritesOnly by remember { mutableStateOf(false) }
+    var showDateRangePicker by remember { mutableStateOf(false) }
+    var dateRangeStart by remember { mutableStateOf<Long?>(null) }
+    var dateRangeEnd by remember { mutableStateOf<Long?>(null) }
+    val dateRangePickerState = rememberDateRangePickerState()
+
+    if (showDateRangePicker) {
+        DatePickerDialog(
+            onDismissRequest = { showDateRangePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    dateRangeStart = dateRangePickerState.selectedStartDateMillis
+                    dateRangeEnd = dateRangePickerState.selectedEndDateMillis?.plus(END_OF_DAY_OFFSET_MS)
+                    showDateRangePicker = false
+                }) { Text("OK") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDateRangePicker = false }) { Text("Cancel") }
+            }
+        ) {
+            DateRangePicker(state = dateRangePickerState)
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -90,7 +117,7 @@ fun JournalListScreen(
                             Icon(
                                 Icons.Default.FilterList,
                                 contentDescription = "Filters",
-                                tint = if (selectedMoodFilter != null || showFavoritesOnly)
+                                tint = if (selectedMoodFilter != null || showFavoritesOnly || dateRangeStart != null || selectedTagFilter != null)
                                     MaterialTheme.colorScheme.primary
                                 else
                                     MaterialTheme.colorScheme.onSurface
@@ -140,6 +167,47 @@ fun JournalListScreen(
                                 label = { Text("${mood.emoji} ${mood.label}") }
                             )
                         }
+                        FilterChip(
+                            selected = dateRangeStart != null,
+                            onClick = { showDateRangePicker = true },
+                            label = {
+                                Text(
+                                    if (dateRangeStart != null) "📅 ${dateRangeStart!!.toDateString()}–${dateRangeEnd?.toDateString() ?: ""}"
+                                    else "📅 Date Range"
+                                )
+                            }
+                        )
+                        if (dateRangeStart != null) {
+                            FilterChip(
+                                selected = false,
+                                onClick = { dateRangeStart = null; dateRangeEnd = null },
+                                label = { Text("Clear Date ✕") }
+                            )
+                        }
+                    }
+                    if (allTags.isNotEmpty()) {
+                        Row(
+                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                "Tags:",
+                                style = MaterialTheme.typography.labelMedium,
+                                modifier = Modifier.align(Alignment.CenterVertically)
+                            )
+                            FilterChip(
+                                selected = selectedTagFilter == null,
+                                onClick = { selectedTagFilter = null },
+                                label = { Text("All") }
+                            )
+                            allTags.forEach { tag ->
+                                FilterChip(
+                                    selected = selectedTagFilter == tag,
+                                    onClick = { selectedTagFilter = if (selectedTagFilter == tag) null else tag },
+                                    label = { Text("#$tag") }
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -156,6 +224,9 @@ fun JournalListScreen(
                         var result = journals
                         if (showFavoritesOnly) result = result.filter { it.isFavorite }
                         if (selectedMoodFilter != null) result = result.filter { it.mood == selectedMoodFilter }
+                        if (selectedTagFilter != null) result = result.filter { selectedTagFilter in it.tags }
+                        if (dateRangeStart != null) result = result.filter { it.date >= dateRangeStart!! }
+                        if (dateRangeEnd != null) result = result.filter { it.date <= dateRangeEnd!! }
                         result
                     }
 
@@ -262,3 +333,5 @@ private fun JournalCard(
         }
     }
 }
+
+private const val END_OF_DAY_OFFSET_MS = 86_399_999L

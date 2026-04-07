@@ -30,9 +30,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import android.content.Intent
 import com.domain.model.Milestone
 import kotlin.math.sin
 import kotlin.random.Random
@@ -61,6 +63,8 @@ fun MilestoneCelebrationScreen(
     LaunchedEffect(Unit) {
         scaleAnim.animateTo(1f, animationSpec = tween(600))
     }
+
+    val context = LocalContext.current
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -110,6 +114,22 @@ fun MilestoneCelebrationScreen(
                     Text("Continue My Journey")
                 }
                 Spacer(modifier = Modifier.height(12.dp))
+                OutlinedButton(
+                    onClick = {
+                        val shareText = "$emoji I just reached $days days of Brahmacharya! $title\n\n\"$description\"\n\n#Brahmacharya #SelfDiscipline #${days}Days"
+                        val intent = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, shareText)
+                            putExtra(Intent.EXTRA_SUBJECT, "🏆 $days Day Brahmacharya Milestone!")
+                        }
+                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        context.startActivity(Intent.createChooser(intent, "Share Achievement").also { it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("📤 Share Achievement")
+                }
+                Spacer(modifier = Modifier.height(8.dp))
                 OutlinedButton(
                     onClick = onDismiss,
                     modifier = Modifier.fillMaxWidth()

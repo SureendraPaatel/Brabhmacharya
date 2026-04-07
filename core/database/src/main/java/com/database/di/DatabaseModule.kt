@@ -1,5 +1,7 @@
 package com.database.di
 import android.content.Context
+import com.database.dao.AchievementDao
+import com.database.dao.ChallengeDao
 import com.database.dao.GoalDao
 import com.database.dao.JournalDao
 import com.database.dao.MilestoneDao
@@ -16,11 +18,6 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object DatabaseModule {
 
-    /**
-     * Provides AppDatabase singleton.
-     * Note: Database initialization is deferred until first access through lazy initialization
-     * at the Room level to improve app startup time.
-     */
     @Provides
     @Singleton
     fun provideAppDatabase(
@@ -29,7 +26,6 @@ object DatabaseModule {
         return AppDatabase.build(context, byteArrayOf())
     }
 
-    // ...existing code...
     @Provides
     @Singleton
     fun provideStreakDao(db: AppDatabase): StreakDao = db.streakDao()
@@ -45,4 +41,12 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideMilestoneDao(db: AppDatabase): MilestoneDao = db.milestoneDao()
+
+    @Provides
+    @Singleton
+    fun provideAchievementDao(db: AppDatabase): AchievementDao = db.achievementDao()
+
+    @Provides
+    @Singleton
+    fun provideChallengeDao(db: AppDatabase): ChallengeDao = db.challengeDao()
 }

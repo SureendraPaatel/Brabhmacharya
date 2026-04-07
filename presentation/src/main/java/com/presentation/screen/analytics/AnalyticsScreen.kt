@@ -14,9 +14,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -53,6 +55,7 @@ fun AnalyticsScreen(
     val moodDistribution by viewModel.moodDistribution.collectAsStateWithLifecycle()
     val streakChartData by viewModel.streakChartData.collectAsStateWithLifecycle()
     val latestMilestone by viewModel.latestNewMilestone.collectAsStateWithLifecycle()
+    val heatmapData by viewModel.heatmapData.collectAsStateWithLifecycle()
 
     LaunchedEffect(latestMilestone) {
         latestMilestone?.let { days ->
@@ -97,8 +100,46 @@ fun AnalyticsScreen(
                             }
                         }
                     }
-                    is UiState.Loading -> CircularProgressIndicator()
+                    is UiState.Loading -> Text("Loading...")
                     else -> Unit
+                }
+            }
+
+            // Growth Journey Card
+            item {
+                when (val state = statsState) {
+                    is UiState.Success -> {
+                        val stats = state.data
+                        Card(modifier = Modifier.fillMaxWidth()) {
+                            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("📈 Growth Journey", style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    "Habit Strength: ${String.format("%.1f", stats.growthPercentage)}% — Growing 1% daily",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Text(
+                                    "Every day you practice compounds into lasting transformation.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                    else -> Unit
+                }
+            }
+
+            // Year Activity Heatmap
+            if (heatmapData.isNotEmpty()) {
+                item {
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Text("Year Activity", style = MaterialTheme.typography.titleMedium)
+                            Spacer(modifier = Modifier.height(8.dp))
+                            ActivityHeatmap(heatmapData = heatmapData, successColor = successColor)
+                        }
+                    }
                 }
             }
 
@@ -159,16 +200,10 @@ fun AnalyticsScreen(
                                             Column(modifier = Modifier.weight(1f)) {
                                                 Text(milestone.title, style = MaterialTheme.typography.titleSmall)
                                                 milestone.description?.let {
-                                                    Text(
-                                                        it,
-                                                        style = MaterialTheme.typography.bodySmall,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                    )
+                                                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                                 }
                                             }
-                                            TextButton(
-                                                onClick = { onNavigateToMilestoneCelebration(milestone.days) }
-                                            ) {
+                                            TextButton(onClick = { onNavigateToMilestoneCelebration(milestone.days) }) {
                                                 Text("🎉")
                                             }
                                         }
@@ -180,6 +215,44 @@ fun AnalyticsScreen(
                     else -> Unit
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ActivityHeatmap(
+    heatmapData: Map<Long, Float>,
+    successColor: Color,
+    modifier: Modifier = Modifier
+) {
+    val inactiveColor = MaterialTheme.colorScheme.surfaceVariant
+    val lowColor = successColor.copy(alpha = 0.3f)
+
+    // Build a 53-week x 7-day grid representation
+    val sortedDays = heatmapData.keys.sorted()
+    val cells = sortedDays.map { day -> day to (heatmapData[day] ?: 0f) }
+
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(26),
+        modifier = modifier
+            .fillMaxWidth()
+            .height(80.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        items(cells.size) { index ->
+            val intensity = cells[index].second
+            val color = when {
+                intensity >= 1.0f -> successColor
+                intensity > 0f -> lowColor
+                else -> inactiveColor
+            }
+            Box(
+                modifier = Modifier
+                    .size(10.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(color)
+            )
         }
     }
 }

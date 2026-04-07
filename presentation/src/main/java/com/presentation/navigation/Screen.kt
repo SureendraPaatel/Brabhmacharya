@@ -20,6 +20,7 @@ sealed class Screen(val route: String) {
     }
     object Settings : Screen("settings")
     object Profile : Screen("profile")
+    object Achievements : Screen("achievements")
     object MilestoneCelebration : Screen("milestone_celebration/{days}") {
         fun createRoute(days: Int) = "milestone_celebration/$days"
     }

@@ -5,6 +5,7 @@ import com.common.now
 import com.database.dao.GoalDao
 import com.data.mapper.GoalMapper
 import com.domain.model.Goal
+import com.domain.model.GoalStatus
 import com.domain.repository.GoalRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -32,6 +33,16 @@ class GoalRepositoryImpl @Inject constructor(
         return goalDao.getCompletedGoals()
             .map { entities -> GoalMapper.toDomainList(entities) }
     }
+
+    override fun getPausedGoals(): Flow<List<Goal>> {
+        return goalDao.getPausedGoals()
+            .map { entities -> GoalMapper.toDomainList(entities) }
+    }
+
+    override fun getArchivedGoals(): Flow<List<Goal>> {
+        return goalDao.getArchivedGoals()
+            .map { entities -> GoalMapper.toDomainList(entities) }
+    }
     
     override suspend fun getGoalById(id: Long): Goal? = withContext(dispatchers.io) {
         goalDao.getGoalById(id)?.let { GoalMapper.toDomain(it) }
@@ -43,6 +54,10 @@ class GoalRepositoryImpl @Inject constructor(
     
     override suspend fun getCompletedGoalCount(): Int = withContext(dispatchers.io) {
         goalDao.getCompletedGoalCount()
+    }
+
+    override suspend fun getTotalGoalCount(): Int = withContext(dispatchers.io) {
+        goalDao.getTotalGoalCount()
     }
     
     override suspend fun insertGoal(goal: Goal): Long = withContext(dispatchers.io) {
@@ -74,6 +89,7 @@ class GoalRepositoryImpl @Inject constructor(
         goal?.let {
             val updated = it.copy(
                 completed = true,
+                status = GoalStatus.COMPLETED.name,
                 completedDate = now(),
                 currentProgress = it.targetDays,
                 updatedAt = now()
@@ -87,13 +103,58 @@ class GoalRepositoryImpl @Inject constructor(
         val goal = goalDao.getGoalById(goalId)
         goal?.let {
             val newProgress = (it.currentProgress + 1).coerceAtMost(it.targetDays)
+            val isNowComplete = newProgress >= it.targetDays
             val updated = it.copy(
                 currentProgress = newProgress,
-                completed = newProgress >= it.targetDays,
-                completedDate = if (newProgress >= it.targetDays) now() else it.completedDate,
+                completed = isNowComplete,
+                status = if (isNowComplete) GoalStatus.COMPLETED.name else it.status,
+                completedDate = if (isNowComplete) now() else it.completedDate,
                 updatedAt = now()
             )
             goalDao.updateGoal(updated)
+        }
+        return@withContext
+    }
+
+    override suspend fun pauseGoal(goalId: Long) = withContext(dispatchers.io) {
+        val goal = goalDao.getGoalById(goalId)
+        goal?.let {
+            goalDao.updateGoal(
+                it.copy(
+                    status = GoalStatus.PAUSED.name,
+                    pausedDate = now(),
+                    pauseCount = it.pauseCount + 1,
+                    updatedAt = now()
+                )
+            )
+        }
+        return@withContext
+    }
+
+    override suspend fun resumeGoal(goalId: Long) = withContext(dispatchers.io) {
+        val goal = goalDao.getGoalById(goalId)
+        goal?.let {
+            goalDao.updateGoal(
+                it.copy(
+                    status = GoalStatus.ACTIVE.name,
+                    resumedDate = now(),
+                    updatedAt = now()
+                )
+            )
+        }
+        return@withContext
+    }
+
+    override suspend fun archiveGoal(goalId: Long) = withContext(dispatchers.io) {
+        val goal = goalDao.getGoalById(goalId)
+        goal?.let {
+            goalDao.updateGoal(
+                it.copy(
+                    status = GoalStatus.ARCHIVED.name,
+                    archivedDate = now(),
+                    updatedAt = now()
+                )
+            )
         }
         return@withContext
     }
