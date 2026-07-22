@@ -18,5 +18,14 @@
         <!-- Enable edge-to-edge -->
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
     </style>
+
+    <!-- Launch theme required by androidx.core:core-splashscreen.
+         installSplashScreen() throws on API < 31 unless the activity theme
+         descends from Theme.SplashScreen. -->
+    <style name="Theme.Brahmacharya.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="postSplashScreenTheme">@style/Theme.Brahmacharya</item>
+    </style>
 </resources>
 
