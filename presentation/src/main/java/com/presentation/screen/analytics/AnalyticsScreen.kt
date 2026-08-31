@@ -41,6 +41,7 @@ import com.common.UiState
 import com.presentation.viewmodel.AnalyticsViewModel
 import com.presentation.viewmodel.MoodDistribution
 import com.presentation.viewmodel.StreakChartPoint
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -89,7 +90,10 @@ fun AnalyticsScreen(
                                 StatRow("Total Check-ins", "${stats.totalDays}")
                                 StatRow("Success Rate", "${(stats.successRate * 100).toInt()}%")
                                 stats.averageMood?.let {
-                                    StatRow("Average Mood", String.format("%.1f/5.0", it))
+                                    StatRow(
+                                        "Average Mood",
+                                        String.format(Locale.getDefault(), "%.1f/5.0", it)
+                                    )
                                 }
                                 stats.nextMilestone?.let { milestone ->
                                     StatRow("Next Milestone", "$milestone days (${stats.daysUntilMilestone} more days)")

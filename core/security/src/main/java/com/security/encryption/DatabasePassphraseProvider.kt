@@ -1,6 +1,7 @@
 package com.security.encryption
 
 import android.content.Context
+import androidx.core.content.edit
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -27,7 +28,7 @@ class DatabasePassphraseProvider @Inject constructor(
         if (existing != null) return existing.toByteArray(Charsets.UTF_8)
 
         val newPassphrase = generateSecurePassphrase()
-        encryptedPrefs.edit().putString("db_passphrase", newPassphrase).apply()
+        encryptedPrefs.edit { putString("db_passphrase", newPassphrase) }
         return newPassphrase.toByteArray(Charsets.UTF_8)
     }
 

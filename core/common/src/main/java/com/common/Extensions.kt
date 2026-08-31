@@ -221,9 +221,9 @@ fun <T> List<T>.safeSubList(fromIndex: Int, toIndex: Int): List<T> {
  */
 fun Int.toCompactString(): String {
     return when {
-        this >= 1_000_000_000 -> String.format("%.1fB", this / 1_000_000_000.0)
-        this >= 1_000_000 -> String.format("%.1fM", this / 1_000_000.0)
-        this >= 1_000 -> String.format("%.1fK", this / 1_000.0)
+        this >= 1_000_000_000 -> String.format(Locale.getDefault(), "%.1fB", this / 1_000_000_000.0)
+        this >= 1_000_000 -> String.format(Locale.getDefault(), "%.1fM", this / 1_000_000.0)
+        this >= 1_000 -> String.format(Locale.getDefault(), "%.1fK", this / 1_000.0)
         else -> toString()
     }
 }
@@ -232,7 +232,7 @@ fun Int.toCompactString(): String {
  * Format percentage
  */
 fun Float.toPercentageString(decimals: Int = 1): String {
-    return String.format("%.${decimals}f%%", this * 100)
+    return String.format(Locale.getDefault(), "%.${decimals}f%%", this * 100)
 }
 
 /**

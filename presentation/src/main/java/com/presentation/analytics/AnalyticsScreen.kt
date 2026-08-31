@@ -16,6 +16,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.brabhmacharya.core.designsystem.theme.BrahmaCharyaTheme
 import com.brabhmacharya.core.designsystem.theme.BrahmacharyaTheme
 import com.domain.model.StreakStatistics
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -180,7 +181,7 @@ private fun AnalyticsContent(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = String.format("%.1f / 5.0", avgMood),
+                            text = String.format(Locale.getDefault(), "%.1f / 5.0", avgMood),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

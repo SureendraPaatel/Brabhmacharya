@@ -49,7 +49,7 @@ dependencies {
     // Paging
     implementation(libs.androidx.paging.runtime.ktx)
 
-    implementation("com.google.dagger:hilt-android:2.57.2")
+    implementation(libs.hilt.android)
 
     // Testing
     testImplementation(libs.junit)

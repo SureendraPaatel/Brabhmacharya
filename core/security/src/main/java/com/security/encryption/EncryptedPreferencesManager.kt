@@ -1,6 +1,7 @@
 package com.security.encryption
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -34,9 +35,7 @@ class EncryptedPreferencesManager @Inject constructor(
     
     fun savePinCode(pinCode: String) {
         val hashedPin = hashPinCode(pinCode)
-        encryptedPreferences.edit()
-            .putString(KEY_PIN_CODE, hashedPin)
-            .apply()
+        encryptedPreferences.edit { putString(KEY_PIN_CODE, hashedPin) }
     }
     
     fun verifyPinCode(pinCode: String): Boolean {
@@ -50,9 +49,7 @@ class EncryptedPreferencesManager @Inject constructor(
     }
     
     fun removePinCode() {
-        encryptedPreferences.edit()
-            .remove(KEY_PIN_CODE)
-            .apply()
+        encryptedPreferences.edit { remove(KEY_PIN_CODE) }
     }
     
     private fun hashPinCode(pinCode: String): String {
@@ -65,9 +62,7 @@ class EncryptedPreferencesManager @Inject constructor(
     // ========================================================================
     
     fun saveSecureString(key: String, value: String) {
-        encryptedPreferences.edit()
-            .putString(key, value)
-            .apply()
+        encryptedPreferences.edit { putString(key, value) }
     }
     
     fun getSecureString(key: String, defaultValue: String? = null): String? {
@@ -75,9 +70,7 @@ class EncryptedPreferencesManager @Inject constructor(
     }
     
     fun saveSecureInt(key: String, value: Int) {
-        encryptedPreferences.edit()
-            .putInt(key, value)
-            .apply()
+        encryptedPreferences.edit { putInt(key, value) }
     }
     
     fun getSecureInt(key: String, defaultValue: Int = 0): Int {
@@ -85,9 +78,7 @@ class EncryptedPreferencesManager @Inject constructor(
     }
     
     fun saveSecureBoolean(key: String, value: Boolean) {
-        encryptedPreferences.edit()
-            .putBoolean(key, value)
-            .apply()
+        encryptedPreferences.edit { putBoolean(key, value) }
     }
     
     fun getSecureBoolean(key: String, defaultValue: Boolean = false): Boolean {
@@ -95,9 +86,7 @@ class EncryptedPreferencesManager @Inject constructor(
     }
     
     fun saveSecureLong(key: String, value: Long) {
-        encryptedPreferences.edit()
-            .putLong(key, value)
-            .apply()
+        encryptedPreferences.edit { putLong(key, value) }
     }
     
     fun getSecureLong(key: String, defaultValue: Long = 0L): Long {
@@ -105,15 +94,11 @@ class EncryptedPreferencesManager @Inject constructor(
     }
     
     fun removeSecureData(key: String) {
-        encryptedPreferences.edit()
-            .remove(key)
-            .apply()
+        encryptedPreferences.edit { remove(key) }
     }
     
     fun clearAllSecureData() {
-        encryptedPreferences.edit()
-            .clear()
-            .apply()
+        encryptedPreferences.edit { clear() }
     }
     
     companion object {

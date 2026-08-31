@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.presentation.viewmodel.SettingsViewModel
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -49,7 +50,7 @@ fun SettingsScreen(
 
     val reminderHour = preferences?.reminderTimeHour ?: 20
     val reminderMinute = preferences?.reminderTimeMinute ?: 0
-    val formattedTime = String.format("%02d:%02d", reminderHour, reminderMinute)
+    val formattedTime = String.format(Locale.getDefault(), "%02d:%02d", reminderHour, reminderMinute)
 
     if (showTimePicker) {
         val timePickerState = rememberTimePickerState(
